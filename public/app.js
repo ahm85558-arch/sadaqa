@@ -156,7 +156,7 @@ function wireSearch(){const box=$('#all'),out=$('#allout'),rest=$('#rest');let w
 // ينقل المكتوب في خانة الرئيسية إلى المساعد ويجاوب عليه مباشرة
 let pending='';const toAsk=()=>{pending=$('#all').value.trim();store.q='';location.hash='ask'};
 
-/* ---------- المساعد: يجيب من محتوى الموقع فقط، على الجهاز وبدون إرسال السؤال لأي جهة ---------- */
+/* ---------- المساعد: يجاوب أولًا على الجهاز من محتوى الموقع، ويستعين بالخادم إذا ما فهم ---------- */
 const bab=(...h)=>h.map(x=>HISN.findIndex(s=>s.h.startsWith(x))).filter(i=>i>=0);
 // كل موضوع: الكلمات، الرد، أبواب حصن المسلم، ثم آيات [سورة، آية]. الترتيب مهم: الأخص قبل الأعم
 // الكلمة تُطابق كاملة مع السوابق (و، ب، ل، ال) واللواحق الشائعة، عشان ما تختلط بكلمات ثانية
@@ -202,9 +202,11 @@ const TOPICS=[
  [W('عطس|عطاس|اعطس'),'دعاء العطاس:',['دعاء العطاس']],[W('شكر|معروف|خدمني|ساعدني'),'للي سوى لك معروف:',['الدعاء لمن صنع'],[[14,7]]],[W('هلال'),'دعاء رؤية الهلال:',['دعاء رؤية الهلال']],[W('سوق|مول|اتسوق'),'دعاء دخول السوق:',['دعاء دخول السوق']],[W('مجلس|مجالس|جلسه'),'دعاء المجلس:',['كفارة المجلس','ما يقال في المجلس']],
  [W('فرحان|فرحانه|مبسوط|مبسوطه|سعيد|سعيده|خبر حلو|فرح|بشاره|نجحت|نعمه'),'الله يديم فرحتك. احمد الله عليها:',['ما يقول من أتاه','ما يفعل من أتاه'],[[14,7]]]];
 const plain=s=>s.replace(/[\u064B-\u0652ـ؟?!.,،]/g,'').replace(/[أإآ]/g,'ا').replace(/ى|ئ/g,'ي').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim();
+const CRISIS=['وجعك يهمنا، وما لازم تشيله لحالك. إذا فيه خطر عليك الحين، اتصل بالإسعاف ٩٩٧، أو بوزارة الصحة ٩٣٧ في أي وقت. وكلّم الحين شخص قريب منك تثق فيه وقل له يجلس معك.',row('tel:997','اتصل ٩٩٧','الإسعاف')+row('tel:937','اتصل ٩٣٧','وزارة الصحة')];
+const FATWA=['هذا سؤال فتوى، وما أقدر أفتي فيه. اسأل أهل العلم أو الرئاسة العامة للبحوث العلمية والإفتاء.',''];
 async function answer(raw){const q=plain(raw),num=+(q.match(/\d+/)||[])[0],links=(...x)=>x.join('');
- if(/انتحر|انتحار|اقتل نفسي|اذي نفسي|ابي اموت|ابغي اموت|ودي اموت|اتمني الموت|انهي حياتي/.test(q))return['وجعك يهمنا، وما لازم تشيله لحالك. إذا فيه خطر عليك الحين، اتصل بالإسعاف ٩٩٧، أو بوزارة الصحة ٩٣٧ في أي وقت. وكلّم الحين شخص قريب منك تثق فيه وقل له يجلس معك.',row('tel:997','اتصل ٩٩٧','الإسعاف')+row('tel:937','اتصل ٩٣٧','وزارة الصحة')];
- if(/حكم|حلال|حرام|يجوز|فتوي|يصح|تجب|واجب علي|يبطل|كفاره يمين/.test(q))return['هذا سؤال فتوى، وما أقدر أفتي فيه. اسأل أهل العلم أو الرئاسة العامة للبحوث العلمية والإفتاء.',''];
+ if(/انتحر|انتحار|اقتل نفسي|اذي نفسي|ابي اموت|ابغي اموت|ودي اموت|اتمني الموت|انهي حياتي/.test(q))return CRISIS;
+ if(/حكم|حلال|حرام|يجوز|فتوي|يصح|تجب|واجب علي|يبطل|كفاره يمين/.test(q))return FATWA;
  if(/^(السلام عليكم|سلام)/.test(q)&&q.length<30)return['وعليكم السلام ورحمة الله. وش تحتاج؟',''];
  if(/^(شكرا|مشكور|يعطيك|جزاك)/.test(q))return['وإياك، وتقبّل الله منا ومنك.',''];
  if(/شغل|سمعني|اسمع|استماع|بصوت|تلاوه|السديس|الدوسري|المعيقلي|المعقلي|الشمسان|قاري/.test(q))return['اختر القارئ والسورة:',row('#listen','الاستماع للقرآن')];
@@ -226,7 +228,7 @@ async function answer(raw){const q=plain(raw),num=+(q.match(/\d+/)||[])[0],links
  if(/صباح/.test(q))return['تفضل:',row('#adhkar-morning','أذكار الصباح')];if(/مساء/.test(q))return['تفضل:',row('#adhkar-evening','أذكار المساء')];
  if(/بعد الصلاه/.test(q))return['تفضل:',row('#adhkar-after-prayer','أذكار بعد الصلاة')];
  if(/مسبحه|اسبح|تسبيح/.test(q))return['تفضل:',row('#tasbih','المسبحة')];
- for(const[re,msg,h,ay]of TOPICS)if(re.test(q)){const b=bab(...h);let v='';if(ay)try{await load();v=ay.map(([a,n])=>ayaRow(Q.find(x=>x.s==a&&x.a==n))).join('')}catch{}return[msg,hCard(HISN[b[0]].items[0])+b.map(hRow).join('')+v]}
+ for(const[re,msg,h,ay]of TOPICS)if(re.test(q)){const b=bab(...h);let v='';if(ay)try{await load();v=ay.map(([a,n])=>ayaRow(Q.find(x=>x.s==a&&x.a==n))).join('')}catch{}return[msg,hCard(HISN[b[0]].items[0])+b.map(hRow).join('')+v,'topic']}
  if(/من هو|مين|صاحب الموقع|لمين الموقع|محمد سليمان/.test(q)&&/محمد|الموقع|المكتبه|صاحب/.test(q))return[`هذي مكتبة صدقة جارية عن ${CONFIG.name}، ${CONFIG.prayer}.`,row('#dua','ادعُ له ولذريته')];
  if(/والد|ابوي|ابي يرحم|امي|عيالي|اولاد|ذريه/.test(q))return['تفضل:',row('#dua','أدعية للوالدين والذرية')];
  const words=q.replace(/(^| )(ابي|ابغي|ابغا|ودي|عطني|اعطني|وش|ايش|ما هو|هل|في|عن|من|اللي|دعاء|ادعيه|ذكر|اذكار|لو|اذا|عند|يا|لي|انا|اقول|يقال|كيف)(?= |$)/g,' ').replace(/(^| )(ابي|وش|دعاء|عن|من|اقول|اذا)(?= |$)/g,' ').trim();
@@ -234,13 +236,23 @@ async function answer(raw){const q=plain(raw),num=+(q.match(/\d+/)||[])[0],links
  // كلمات كاملة فقط، وبدون الكلمات العامة اللي تطلع في كل باب
  const cut=w=>w.replace(/^لل?/,''),common=['ه','له','لذي','من','علي','عبد','شيء','شي','يقول','قول'].map(cut),k=norm(words).split(' ').map(cut).filter(x=>x.length>1&&!common.includes(x));
  const b=su.length||!k.length?[]:hIndex().map((x,i)=>{const h=x.h.split(' ').map(cut),t=x.t.split(' ').map(cut),n=k.filter(w=>h.includes(w)).length,all=k.every(w=>h.includes(w)||t.includes(w));return[i,n*3+(all?2:0)]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
- if(b.length||su.length)return['هذا أقرب شيء لقيته:',(b.length&&HISN[b[0]].items?hCard(HISN[b[0]].items[0]):'')+b.slice(0,3).map(hRow).join('')+su.slice(0,2).map(suraRow).join('')];
- const h=words?await ayat(words):[];if(h.length)return['لقيتها في هذي الآيات:',h.slice(0,3).map(ayaRow).join('')];
- return['ما فهمت عليك. اكتبها بكلمة ثانية، أو جرّب واحد من هذي:',row('#hisn','حصن المسلم','أدعية لكل الأحوال')+row('#dua','أدعية للوالدين والذرية')+row('#quran','ابحث في المصحف')]}
+ if(b.length||su.length)return['هذا أقرب شيء لقيته:',(b.length&&HISN[b[0]].items?hCard(HISN[b[0]].items[0]):'')+b.slice(0,3).map(hRow).join('')+su.slice(0,2).map(suraRow).join(''),su.length?'':'weak'];
+ const h=words?await ayat(words):[];if(h.length)return['لقيتها في هذي الآيات:',h.slice(0,3).map(ayaRow).join(''),'weak'];
+ return['ما فهمت عليك. اكتبها بكلمة ثانية، أو جرّب واحد من هذي:',row('#hisn','حصن المسلم','أدعية لكل الأحوال')+row('#dua','أدعية للوالدين والذرية')+row('#quran','ابحث في المصحف'),'weak']}
+/* ---------- الفهم الذكي: خادم يختار من محتوى الموقع (انظر server/index.js) ---------- */
+let warm=false;
+async function call(path,ms,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(CONFIG.ai+path,body?{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{signal:c.signal});if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(t)}}
+let waking;const wake=()=>CONFIG.ai&&!warm?(waking??=call('/health',75000).then(d=>{warm=!!d.ready},()=>{}).finally(()=>waking=null)):Promise.resolve();
+async function smart(q,slow){const local=await answer(q);if(!local[2]||!CONFIG.ai)return local;
+ const words=plain(q).split(' ').length;if(local[2]=='topic'&&(words<=3||!warm))return local; // واضح وقصير: لا حاجة للخادم
+ if(!warm){slow();await wake();if(!warm)return local}
+ try{const d=await call('/ask',22000,{q:q.slice(0,300)});if(d.kind=='crisis')return CRISIS;if(d.kind=='fatwa')return FATWA;if(d.kind!='content')return local[2]=='topic'?local:['هذا خارج اللي عندي في الموقع. أقدر أدلك على الأدعية والأذكار والآيات والتفسير وأوقات الصلاة.',row('#hisn','حصن المسلم')+row('#quran','المصحف')];
+  await load();const hs=(d.hisn||[]).map(n=>n-1).filter(i=>HISN[i]),vs=(d.verses||[]).map(k=>{const[a,b]=k.split(':').map(Number);return Q.find(x=>x.s==a&&x.a==b)}).filter(Boolean),pg=PAGES.find(p=>p[1]=='#'+d.page),f=hs[0]!=null&&HISN[hs[0]].items;
+  const out=(f?hCard(f[0]):'')+vs.map(ayaRow).join('')+hs.map(hRow).join('')+(SURAS[d.surah-1]?suraRow(d.surah-1):'')+(pg?row(pg[1],pg[0]):'');return out?[d.reply,out]:local}catch(e){if(e!=429)warm=false;return local}}
 const chat=[];
-function ask(){view.innerHTML=top('المساعد','اكتب اللي تحتاجه وأدلك عليه')+`<div class="in"><div id="log" aria-live="polite"></div><div class="sugg">${['متى المغرب؟','أنا مهموم','دعاء السفر','سورة الكهف','آية عن الصبر','كم باقي على رمضان؟'].map(x=>`<button>${x}</button>`).join('')}</div><form id="af"><input class="find" id="aq" autocomplete="off" enterkeyhint="send" placeholder="اكتب سؤالك" aria-label="سؤالك"><button class="btn">أرسل</button></form><p class="small" style="padding-block:12px">يجيب من محتوى الموقع فقط، ولا يفتي. أسئلتك تبقى على جهازك.</p></div>`;
- const log=$('#log'),draw=()=>{log.innerHTML=chat.map(m=>`<div class="me">${esc(m.q)}</div><div class="bot">${m.a?`<p>${esc(m.a[0])}</p><div class="rows">${m.a[1]}</div>`:'<p>لحظة</p>'}</div>`).join('');log.querySelectorAll('.zikr').forEach(z=>z.querySelector('[data-share]').onclick=()=>share([...z.querySelectorAll('.t')].map(x=>x.innerText).join('\n')))};
- const send=async q=>{q=q.trim();if(!q)return;const m={q};chat.push(m);draw();try{m.a=await answer(q)}catch{m.a=['تعذّر البحث، تأكد من الاتصال وجرّب مرة ثانية.','']}if(!log.isConnected)return;draw();log.querySelectorAll('.me')[chat.length-1].scrollIntoView({block:'start',behavior:'smooth'})};
+function ask(){wake();view.innerHTML=top('المساعد','اكتب اللي تحتاجه وأدلك عليه')+`<div class="in"><div id="log" aria-live="polite"></div><div class="sugg">${['متى المغرب؟','أنا مهموم','دعاء السفر','سورة الكهف','آية عن الصبر','كم باقي على رمضان؟'].map(x=>`<button>${x}</button>`).join('')}</div><form id="af"><input class="find" id="aq" autocomplete="off" enterkeyhint="send" placeholder="اكتب سؤالك" aria-label="سؤالك"><button class="btn">أرسل</button></form><p class="small" style="padding-block:12px">${CONFIG.ai?'يجيب من محتوى الموقع فقط، ولا يفتي. إذا احتاج يفهم سؤالك أكثر، يرسله بدون اسمك لذكاء اصطناعي (Claude من Anthropic)، فلا تكتب فيه معلومات خاصة.':'يجيب من محتوى الموقع فقط، ولا يفتي. أسئلتك تبقى على جهازك.'}</p></div>`;
+ const log=$('#log'),draw=()=>{log.innerHTML=chat.map(m=>`<div class="me">${esc(m.q)}</div><div class="bot">${m.a?`<p>${esc(m.a[0])}</p><div class="rows">${m.a[1]}</div>`:`<p>${m.slow?'لحظة، أفكر في سؤالك. أول سؤال ممكن ياخذ دقيقة':'لحظة'}</p>`}</div>`).join('');log.querySelectorAll('.zikr').forEach(z=>z.querySelector('[data-share]').onclick=()=>share([...z.querySelectorAll('.t')].map(x=>x.innerText).join('\n')))};
+ const send=async q=>{q=q.trim();if(!q)return;const m={q};chat.push(m);draw();try{m.a=await smart(q,()=>{m.slow=1;if(log.isConnected)draw()})}catch{m.a=['تعذّر البحث، تأكد من الاتصال وجرّب مرة ثانية.','']}if(!log.isConnected)return;draw();log.querySelectorAll('.me')[chat.length-1].scrollIntoView({block:'start',behavior:'smooth'})};
  $('#af').onsubmit=e=>{e.preventDefault();const i=$('#aq');send(i.value);i.value=''};view.querySelectorAll('.sugg button').forEach(b=>b.onclick=()=>send(b.textContent));draw();if(pending){const q=pending;pending='';send(q)}}
 
 /* ---------- المصحف ---------- */

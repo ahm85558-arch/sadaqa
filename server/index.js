@@ -7,7 +7,7 @@ const SITE='https://sadaqa-mohammed-allahim.onrender.com',ORIGINS=[SITE,...(proc
 const MODEL=process.env.MODEL||'claude-haiku-5-5', DAY_MAX=+process.env.DAILY_LIMIT||500, API=process.env.API_URL||'https://api.anthropic.com/v1/messages';
 const key=()=>(process.env.ANTHROPIC_API_KEY||'').trim();
 // حالة آخر طلب للذكاء الاصطناعي، بدون أي شي من السؤال، تظهر في /health
-let last='';
+let last='';const stat={};
 const KINDS=['content','fatwa','crisis','offtopic'];
 // الردود جمل ثابتة، والنموذج يختار مفتاحها فقط
 const REPLIES={relief:'الله يفرّجها عليك ويشرح صدرك. هذا اللي يناسب حالك:',provision:'الله يرزقك من واسع فضله:',health:'الله يشفيك ويعافيك:',patient:'الله يشفي مريضكم ويعافيه:',loss:'الله يرحم موتاكم ويربط على قلوبكم:',safety:'الله يحفظك ويطمّن قلبك:',repent:'باب التوبة مفتوح، والله غفور رحيم:',children:'الله يصلح لك ذريتك ويقر عينك فيهم:',family:'الله يصلح ما بينكم ويؤلف قلوبكم:',parents:'الله يجزاك خير على برّك:',success:'الله يوفقك وييسر أمرك:',decision:'الله يختار لك الخير ويدلك عليه:',wronged:'الله يرد لك حقك وينصرك:',worship:'الله يعينك على ذكره وطاعته:',gratitude:'الله يديم عليك النعمة:',learn:'هذا اللي لقيته لك في الموقع:'};
@@ -45,9 +45,9 @@ async function think(q){const c=new AbortController(),t=setTimeout(()=>c.abort()
 let day='',count=0;const seen=new Map();
 function allowed(ip){const now=Date.now(),d=new Date().toISOString().slice(0,10);if(d!=day){day=d;count=0}if(count>=DAY_MAX)return false;
  if(seen.size>5000)seen.clear();const a=(seen.get(ip)||[]).filter(t=>now-t<6e5);if(a.length>=20)return false;a.push(now);seen.set(ip,a);count++;return true}
-const server=http.createServer((req,res)=>{const o=req.headers.origin,ok=ORIGINS.includes(o),send=(s,b)=>{res.writeHead(s,{'content-type':'application/json; charset=utf-8','cache-control':'no-store',vary:'Origin',...(ok?{'access-control-allow-origin':o,'access-control-allow-headers':'content-type','access-control-allow-methods':'GET, POST'}:{})});res.end(b?JSON.stringify(b):'')};
+const server=http.createServer((req,res)=>{const o=req.headers.origin,ok=ORIGINS.includes(o),send=(s,b)=>{if(req.url!='/health'&&req.url!='/')stat[req.method+' '+s]=(stat[req.method+' '+s]||0)+1;res.writeHead(s,{'content-type':'application/json; charset=utf-8','cache-control':'no-store',vary:'Origin',...(ok?{'access-control-allow-origin':o,'access-control-allow-headers':'content-type','access-control-allow-methods':'GET, POST'}:{})});res.end(b?JSON.stringify(b):'')};
  if(req.method=='OPTIONS')return send(ok?204:403);
- if(req.method=='GET'&&req.url=='/health')return send(200,{ok:true,ready:!!key(),last});
+ if(req.method=='GET'&&req.url=='/health')return send(200,{ok:true,ready:!!key(),last,stat});
  if(req.method!='POST'||req.url!='/ask')return send(404,{error:'not_found'});
  if(!ok)return send(403,{error:'origin'});
  let b='',big=false;req.setEncoding('utf8');req.on('data',c=>{b+=c;if(b.length>4000&&!big){big=true;send(413,{error:'long'});req.destroy()}});

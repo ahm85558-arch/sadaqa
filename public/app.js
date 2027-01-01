@@ -259,23 +259,32 @@ const qari=()=>QURRA[store.get('qari',0)]||QURRA[0], p3=n=>String(n).padStart(3,
 const whole=()=>qari()[2];
 const clip=(s,a)=>whole()?qari()[1]+p3(s)+'.mp3':`https://everyayah.com/data/${qari()[1]}/${a?p3(s)+p3(a):'001001'}.mp3`; // a=0 للبسملة قبل السورة
 const au=new Audio(),bar=$('#player');au.preload='auto';let now=null,tries=0;
+// التكرار: n عدد المرات لكل آية (0 بلا توقف)، gap وقفة بطول الآية للترديد بعد القارئ
+let turn=1,wait=0;const rep=()=>({n:1,gap:0,...store.get('rep',{})}), loops=()=>!whole()&&now?.a>0;
+const calm=()=>{clearTimeout(wait);wait=0};
 const after=x=>whole()?null:x.a<SURAS[x.s-1][1]?{...x,a:x.a+1}:x.one||x.s==114?null:{...x,s:x.s+1,a:x.s+1==9?1:0};
 function play(s,a,one){now={s,a,one};tries=0;start()}
-function start(){if(whole()){if(!whole().includes(now.s)){toast('هذي السورة غير متوفرة بصوت '+qari()[0]);return halt()}now={...now,a:0}}au.src=clip(now.s,now.a);const pr=au.play();pr?.catch(e=>{if(e.name=='NotAllowedError')paintBar()});paintBar();follow();
+function ended(){if(!now)return;const go=()=>{calm();if(!now)return;const r=rep();if(loops()&&(!r.n||turn<r.n)){turn++;au.currentTime=0;au.play().catch(()=>{});paintBar()}else skip()};
+ if(loops()&&rep().gap&&au.duration>0){wait=setTimeout(go,au.duration*1000+400);ended.go=go;paintBar()}else go()}
+function start(){calm();turn=1;if(whole()){if(!whole().includes(now.s)){toast('هذي السورة غير متوفرة بصوت '+qari()[0]);return halt()}now={...now,a:0}}au.src=clip(now.s,now.a);const pr=au.play();pr?.catch(e=>{if(e.name=='NotAllowedError')paintBar()});paintBar();follow();
  const n=after(now);if(n)fetch(clip(n.s,n.a),{mode:'no-cors'}).catch(()=>{});
  if('mediaSession'in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+SURAS[now.s-1][0],artist:qari()[0],album:CONFIG.name,artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}}}
-function halt(){au.pause();au.removeAttribute('src');au.load();now=null;paintBar();mark()}
+function halt(){calm();$('#reps').hidden=true;au.pause();au.removeAttribute('src');au.load();now=null;paintBar();mark()}
 const skip=()=>{const n=after(now);if(!n)return halt();now=n;tries=0;start()};
 const back=()=>{now=now.a>1?{...now,a:now.a-1}:now;start()};
-const toggle=()=>au.paused?au.play().catch(()=>toast('تعذّر التشغيل، تأكد من الاتصال')):au.pause();
-au.onended=()=>now&&skip();au.onplay=au.onpause=()=>paintBar();
+const toggle=()=>wait?ended.go():au.paused?au.play().catch(()=>toast('تعذّر التشغيل، تأكد من الاتصال')):au.pause();
+au.onended=ended;au.onplay=au.onpause=()=>paintBar();
 au.onerror=()=>{if(!now||!au.getAttribute('src'))return;if(tries++<1)return setTimeout(()=>now&&start(),800);toast('تعذّر تحميل التلاوة، تأكد من الاتصال');halt()};
 if('mediaSession'in navigator)for(const[k,f]of[['play',()=>au.play()],['pause',()=>au.pause()],['nexttrack',()=>now&&skip()],['previoustrack',()=>now&&back()]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
-const IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M18 5L8 12l10 7zM5 5h2v14H5z"/></svg>',close:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+const IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M18 5L8 12l10 7zM5 5h2v14H5z"/></svg>',rep:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>',close:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 function paintBar(){document.documentElement.classList.toggle('playing',!!now);bar.hidden=!now;if(!now)return;
- if(!bar.firstChild){bar.innerHTML=`<a id="pw"><b></b><span></span></a><button id="pp"></button><button id="pn" aria-label="الآية التالية">${IC.next}</button><button id="pc" aria-label="إيقاف">${IC.close}</button>`;$('#pp').onclick=toggle;$('#pn').onclick=skip;$('#pc').onclick=halt}
- $('#pw b').textContent='سورة '+SURAS[now.s-1][0]+(now.a?'، آية '+ar(now.a):'');$('#pn').hidden=!!whole();$('#pw span').textContent=qari()[0];
+ if(!bar.firstChild){bar.innerHTML=`<a id="pw"><b></b><span></span></a><button id="pp"></button><button id="pr" aria-label="تكرار الآية" aria-expanded="false">${IC.rep}<i></i></button><button id="pn" aria-label="الآية التالية">${IC.next}</button><button id="pc" aria-label="إيقاف">${IC.close}</button>`;$('#pp').onclick=toggle;$('#pn').onclick=skip;$('#pc').onclick=halt;$('#pr').onclick=()=>{const p=$('#reps');p.hidden=!p.hidden;$('#pr').setAttribute('aria-expanded',!p.hidden);if(!p.hidden)paintReps()}}
+ $('#pw b').textContent='سورة '+SURAS[now.s-1][0]+(now.a?'، آية '+ar(now.a):'');$('#pn').hidden=!!whole();const r=rep(),many=loops()&&r.n!=1;$('#pw span').textContent=wait?'دورك، ردّد الآية':many?'المرة '+ar(turn)+(r.n?' من '+ar(r.n):''):qari()[0];
+ $('#pr').hidden=!!whole();if(whole())$('#reps').hidden=true;$('#pr').classList.toggle('act',r.n!=1||!!r.gap);$('#pr i').textContent=r.n==1?'':r.n?ar(r.n):'∞';
  const on=!au.paused;if($('#pp').dataset.on!=on){$('#pp').dataset.on=on;$('#pp').innerHTML=on?IC.pause:IC.play;$('#pp').setAttribute('aria-label',on?'إيقاف مؤقت':'تشغيل')}}
+function paintReps(){const r=rep(),p=$('#reps');p.innerHTML=`<b>كرر كل آية</b><div class="tabs">${[[1,'مرة'],[3,'٣'],[5,'٥'],[10,'١٠'],[0,'بلا توقف']].map(([n,t])=>`<button data-n="${n}" aria-pressed="${r.n==n}">${t}</button>`).join('')}</div><button id="gap" role="switch" aria-checked="${!!r.gap}"><span><b>وقفة للترديد</b><span class="small">يسكت القارئ بطول الآية عشان تردد بعده</span></span><i></i></button>`;
+ const set=x=>{store.set('rep',{...rep(),...x});paintReps();paintBar()};
+ p.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>set({n:+b.dataset.n}));$('#gap').onclick=()=>set({gap:r.gap?0:1})}
 const pageOf=(s,a)=>Q.find(v=>v.s==s&&v.a==(a||1)).p;
 function mark(){view.querySelectorAll('.aya.on').forEach(e=>e.classList.remove('on'));if(!now||whole())return;const e=view.querySelector(`.aya[data-k="${now.s}:${now.a}"]`);if(e){e.classList.add('on');const r=e.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-170)e.scrollIntoView({block:r.height>innerHeight/2?'start':'center',behavior:'smooth'})}return e}
 let trail=0; // آخر صفحة تتبعها القارئ: ينتقل معها فقط إذا كان المستخدم واقف عليها
@@ -284,7 +293,7 @@ async function follow(){try{await load()}catch{return}if(!now)return;const p=pag
 const qTabs=()=>`<div class="tabs qurra">${QURRA.map((q,i)=>`<button data-q="${i}" aria-pressed="${q==qari()}">${q[0]}</button>`).join('')}</div>`;
 const wireQ=()=>view.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{store.set('qari',+b.dataset.q);view.querySelectorAll('[data-q]').forEach(x=>x.setAttribute('aria-pressed',x==b));avail();if(now)start()});
 function avail(){const w=whole(),h=$('#lq')?.value.trim()?suraHits($('#lq').value):null;view.querySelectorAll('[data-s]').forEach(b=>{const i=+b.dataset.s;b.hidden=(w&&!w.includes(i))||(h&&!h.includes(i-1))});const n=$('#ln');if(n)n.textContent=w?`المتوفر بصوت ${qari()[0]}: ${ar(w.length)} سورة كاملة.`:''}
-function listen(){view.innerHTML=top('الاستماع','اختر القارئ ثم السورة',['quran','المصحف'])+`<div class="in">${qTabs()}<input class="find" id="lq" type="search" placeholder="اسم السورة" aria-label="بحث عن سورة"><p class="small" id="ln" style="padding-top:10px"></p><div id="ls"></div><p class="small" style="padding-block:16px">يحتاج اتصال بالإنترنت. التلاوات من everyayah.com و archive.org.</p></div>`;wireQ();
+function listen(){view.innerHTML=top('الاستماع','اختر القارئ ثم السورة',['quran','المصحف'])+`<div class="in">${qTabs()}<input class="find" id="lq" type="search" placeholder="اسم السورة" aria-label="بحث عن سورة"><p class="small" id="ln" style="padding-top:10px"></p><div id="ls"></div><p class="small" style="padding-block:16px">شغّل السورة ثم اضغط زر التكرار في الشريط عشان تكرر كل آية. يحتاج اتصال بالإنترنت. التلاوات من everyayah.com و archive.org.</p></div>`;wireQ();
  $('#ls').innerHTML=SURAS.map((s,i)=>`<button class="sura" data-s="${i+1}"><i>${ar(i+1)}</i><span><b>${s[0]}</b></span><span class="pi">${IC.play}</span></button>`).join('');
  view.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const n=+b.dataset.s;play(n,n==1||n==9?1:0,1)});
  $('#lq').oninput=avail;avail()}

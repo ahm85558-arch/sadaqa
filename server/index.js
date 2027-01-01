@@ -56,4 +56,4 @@ const server=http.createServer((req,res)=>{const o=req.headers.origin,ok=ORIGINS
   const ip=req.headers['cf-connecting-ip']||String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress;
   if(!allowed(ip))return send(429,{error:'limit'});
   try{send(200,await think(q))}catch(e){if(e.message!='api'){last=e.name;console.error('ask',e.name)}send(502,{error:'failed'})}})});
-server.listen(process.env.PORT||3000,()=>console.log('ready',HISN.length,VERSES.length));
+server.listen(process.env.PORT||3000,()=>{console.log('ready',HISN.length,VERSES.length);require('./selftest.js')(think,HISN,VERSES)});

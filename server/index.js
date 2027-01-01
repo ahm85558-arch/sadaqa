@@ -3,9 +3,11 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const VERSES=require('./verses.js');
 const src=fs.readFileSync(path.join(__dirname,'../public/hisn.js'),'utf8');
 const HISN=JSON.parse(src.slice(src.indexOf('const HISN=')+11,src.lastIndexOf(';'))).map(s=>s.h);
-const ORIGINS=(process.env.ALLOWED_ORIGINS||'https://sadaqa-mohammed-allahim.onrender.com').split(',');
+const SITE='https://sadaqa-mohammed-allahim.onrender.com',ORIGINS=[SITE,...(process.env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim().replace(/\/$/,''))].filter(Boolean);
 const MODEL=process.env.MODEL||'claude-haiku-5-5', DAY_MAX=+process.env.DAILY_LIMIT||500, API=process.env.API_URL||'https://api.anthropic.com/v1/messages';
-const key=()=>process.env.ANTHROPIC_API_KEY;
+const key=()=>(process.env.ANTHROPIC_API_KEY||'').trim();
+// حالة آخر طلب للذكاء الاصطناعي، بدون أي شي من السؤال، تظهر في /health
+let last='';
 const KINDS=['content','fatwa','crisis','offtopic'];
 // الردود جمل ثابتة، والنموذج يختار مفتاحها فقط
 const REPLIES={relief:'الله يفرّجها عليك ويشرح صدرك. هذا اللي يناسب حالك:',provision:'الله يرزقك من واسع فضله:',health:'الله يشفيك ويعافيك:',patient:'الله يشفي مريضكم ويعافيه:',loss:'الله يرحم موتاكم ويربط على قلوبكم:',safety:'الله يحفظك ويطمّن قلبك:',repent:'باب التوبة مفتوح، والله غفور رحيم:',children:'الله يصلح لك ذريتك ويقر عينك فيهم:',family:'الله يصلح ما بينكم ويؤلف قلوبكم:',parents:'الله يجزاك خير على برّك:',success:'الله يوفقك وييسر أمرك:',decision:'الله يختار لك الخير ويدلك عليه:',wronged:'الله يرد لك حقك وينصرك:',worship:'الله يعينك على ذكره وطاعته:',gratitude:'الله يديم عليك النعمة:',learn:'هذا اللي لقيته لك في الموقع:'};
@@ -36,16 +38,16 @@ function clean(o){const kind=KINDS.includes(o?.kind)?o.kind:'offtopic';if(kind!=
  const r={kind,reply:REPLIES[o.reply]||REPLIES.learn,hisn:pick(o.hisn,HISN.length),verses:pick(o.verses,VERSES.length).map(n=>VERSES[n-1][0]),surah:Number.isInteger(o.surah)&&o.surah>=1&&o.surah<=114?o.surah:0,page:PAGES.includes(o.page)&&o.page!='none'?o.page:''};
  return r.hisn.length||r.verses.length||r.surah||r.page?r:{kind:'offtopic'}}
 async function think(q){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
- try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json','x-api-key':key(),'anthropic-version':'2026-10-21'},body:JSON.stringify({model:MODEL,max_tokens:2000,system:SYSTEM,messages:[{role:'user',content:`<question>${q.replace(/[<>]/g,' ')}</question>`}],output_config:{effort:'low',format:{type:'json_schema',schema:SCHEMA}}})});
-  if(!r.ok){let type='';try{type=(await r.json()).error?.type||''}catch{}console.error('api',r.status,type);throw new Error('api')}
-  const d=await r.json();return clean(JSON.parse((d.content||[]).filter(b=>b.type=='text').map(b=>b.text).join('')))}finally{clearTimeout(t)}}
+ try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json','x-api-key':key(),'anthropic-version':'2026-10-21',...(process.env.ANTHROPIC_WORKSPACE_ID?{'anthropic-workspace-id':process.env.ANTHROPIC_WORKSPACE_ID.trim()}:{})},body:JSON.stringify({model:MODEL,max_tokens:2000,system:SYSTEM,messages:[{role:'user',content:`<question>${q.replace(/[<>]/g,' ')}</question>`}],output_config:{effort:'low',format:{type:'json_schema',schema:SCHEMA}}})});
+  if(!r.ok){let type='',msg='';try{const e=(await r.json()).error;type=e?.type||'';msg=e?.message||''}catch{}last=r.status+' '+type+(/workspace/i.test(msg)?' workspace':/credit/i.test(msg)?' credit':'');console.error('api',last);throw new Error('api')}
+  const d=await r.json(),out=clean(JSON.parse((d.content||[]).filter(b=>b.type=='text').map(b=>b.text).join('')));last='ok';return out}finally{clearTimeout(t)}}
 // حدود الاستخدام: لكل زائر ٢٠ سؤال كل ١٠ دقائق، وحد يومي للموقع كله
 let day='',count=0;const seen=new Map();
 function allowed(ip){const now=Date.now(),d=new Date().toISOString().slice(0,10);if(d!=day){day=d;count=0}if(count>=DAY_MAX)return false;
  if(seen.size>5000)seen.clear();const a=(seen.get(ip)||[]).filter(t=>now-t<6e5);if(a.length>=20)return false;a.push(now);seen.set(ip,a);count++;return true}
 const server=http.createServer((req,res)=>{const o=req.headers.origin,ok=ORIGINS.includes(o),send=(s,b)=>{res.writeHead(s,{'content-type':'application/json; charset=utf-8','cache-control':'no-store',vary:'Origin',...(ok?{'access-control-allow-origin':o,'access-control-allow-headers':'content-type','access-control-allow-methods':'GET, POST'}:{})});res.end(b?JSON.stringify(b):'')};
  if(req.method=='OPTIONS')return send(ok?204:403);
- if(req.method=='GET'&&req.url=='/health')return send(200,{ok:true,ready:!!key()});
+ if(req.method=='GET'&&req.url=='/health')return send(200,{ok:true,ready:!!key(),last});
  if(req.method!='POST'||req.url!='/ask')return send(404,{error:'not_found'});
  if(!ok)return send(403,{error:'origin'});
  let b='',big=false;req.setEncoding('utf8');req.on('data',c=>{b+=c;if(b.length>4000&&!big){big=true;send(413,{error:'long'});req.destroy()}});
@@ -53,5 +55,5 @@ const server=http.createServer((req,res)=>{const o=req.headers.origin,ok=ORIGINS
   if(!key())return send(503,{error:'not_ready'});
   const ip=req.headers['cf-connecting-ip']||String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress;
   if(!allowed(ip))return send(429,{error:'limit'});
-  try{send(200,await think(q))}catch(e){if(e.message!='api')console.error('ask',e.name);send(502,{error:'failed'})}})});
+  try{send(200,await think(q))}catch(e){if(e.message!='api'){last=e.name;console.error('ask',e.name)}send(502,{error:'failed'})}})});
 server.listen(process.env.PORT||3000,()=>console.log('ready',HISN.length,VERSES.length));

@@ -95,14 +95,14 @@ h2{font:700 25px/1.5 Amiri,serif;margin:28px 0 10px}
 [hidden]{display:none!important}.rows{display:grid;gap:10px}.seek{display:grid;grid-template-columns:1fr auto;gap:10px;padding-top:20px}.seek .btn{width:auto}
 #log{display:grid;gap:12px;padding-top:16px}.me{justify-self:start;background:var(--palm);color:var(--onpalm);border-radius:14px;padding:10px 16px;max-width:85%;scroll-margin-top:12px}.bot{display:grid;gap:10px}.bot .zikr{margin:0}
 .sugg{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px}.sugg button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);font-size:15px}
-#af{display:grid;grid-template-columns:1fr auto;gap:10px;position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));background:var(--bg);padding-block:10px}#af .btn{width:auto}
+#af{display:grid;grid-template-columns:1fr auto;gap:10px;position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));background:var(--bg);padding-block:10px 26px;margin-bottom:-16px;z-index:1}#af .btn{width:auto}
 #give:empty{display:none}.kcard.give{background:var(--palm);color:var(--onpalm)}.kcard.give .go{color:inherit;text-decoration:underline}
 .lnk{color:var(--palm);font-weight:600;text-decoration:underline;min-height:44px;display:inline-flex;align-items:center}.sunna h3{font-size:18px;margin:0}
 /* الاستماع */
 #player{position:fixed;inset-inline:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:4px;background:var(--mud);color:#fff;padding:8px 14px;min-height:64px}
 #player a{flex:1;line-height:1.4;min-width:0}#player span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#player b{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#player span{font-size:14px;color:#f0dcc8}
 #player button{width:46px;height:46px;display:grid;place-items:center}#player svg,.pi svg,#lis svg{width:22px;height:22px;fill:currentColor}
-.playing body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.playing #af{bottom:calc(136px + env(safe-area-inset-bottom))}.playing #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+.playing body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.playing #af{bottom:calc(120px + env(safe-area-inset-bottom))}.playing #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .aya.on{background:color-mix(in srgb,var(--lamp) 42%,transparent);border-radius:6px}
 button.sura{width:100%;text-align:start}.pi{color:var(--palm)}.qurra button{font-size:14px;padding:6px 4px;line-height:1.4}#lis{color:var(--palm)}.pgbar button{min-width:40px}
 .tabs.qurra{display:grid;grid-template-columns:1fr 1fr}

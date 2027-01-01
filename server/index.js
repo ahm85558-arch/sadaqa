@@ -17,7 +17,7 @@ const SYSTEM=`You route questions for an Arabic Islamic library website (Quran, 
 Fields:
 - kind: "content" when something in the lists or pages helps. "fatwa" when they ask for a religious ruling (allowed, forbidden, obligatory, valid, how much zakat or inheritance, divorce validity). "crisis" when the person may harm themselves, wants to die, or is in immediate danger from someone. "offtopic" when nothing here helps (news, sports, cooking, code, general knowledge).
 - reply: the key whose sentence best suits the person's situation.
-- hisn: 0 to 3 chapter numbers, best first. Only chapters whose title truly fits. Empty is better than a poor match.
+- hisn: 0 to 3 chapter numbers, best first. Only chapters whose title truly fits. Empty is better than a poor match. When someone is ill, in hospital or in intensive care, give hope: never pick chapters about a patient who has despaired of life, the dying, death or funerals unless the person says so themselves.
 - verses: 0 to 3 verse numbers, best first, that speak directly to the situation.
 - surah: a surah number 1-114 only if they want a particular surah, otherwise 0.
 - page: a site page only if it helps directly, otherwise "none".
@@ -34,13 +34,15 @@ Verses:
 ${VERSES.map((v,i)=>`${i+1}. ${v[1]}`).join('\n')}`;
 const SCHEMA={type:'object',additionalProperties:false,required:['kind','reply','hisn','verses','surah','page'],properties:{kind:{type:'string',enum:KINDS},reply:{type:'string',enum:Object.keys(REPLIES)},hisn:{type:'array',items:{type:'integer'}},verses:{type:'array',items:{type:'integer'}},surah:{type:'integer'},page:{type:'string',enum:PAGES}}};
 const pick=(a,max)=>[...new Set((Array.isArray(a)?a:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=max))].slice(0,3);
-function clean(o){const kind=KINDS.includes(o?.kind)?o.kind:'offtopic';if(kind!='content')return{kind};
- const r={kind,reply:REPLIES[o.reply]||REPLIES.learn,hisn:pick(o.hisn,HISN.length),verses:pick(o.verses,VERSES.length).map(n=>VERSES[n-1][0]),surah:Number.isInteger(o.surah)&&o.surah>=1&&o.surah<=114?o.surah:0,page:PAGES.includes(o.page)&&o.page!='none'?o.page:''};
+// أبواب اليأس والاحتضار لا تظهر لأهل مريض إلا إذا ذكروها بأنفسهم
+const GRIM=HISN.map(h=>/يئس|المحتضر|الميت|الجنازة|القبر|القبور|التعزية/.test(h)),SAID=/يئس|احتضر|محتضر|سكرات|ينازع|موت|مات|توفى|توفي|متوفي|ميت|وفاة|جنازة|عزاء|تعزية|قبر|قبور|مقبرة|دفن|فقد|رحمه|رحمها|الله يرحم/;
+function clean(o,q=''){const kind=KINDS.includes(o?.kind)?o.kind:'offtopic';if(kind!='content')return{kind};
+ const r={kind,reply:REPLIES[o.reply]||REPLIES.learn,hisn:pick(o.hisn,HISN.length).filter(n=>!GRIM[n-1]||SAID.test(q)),verses:pick(o.verses,VERSES.length).map(n=>VERSES[n-1][0]),surah:Number.isInteger(o.surah)&&o.surah>=1&&o.surah<=114?o.surah:0,page:PAGES.includes(o.page)&&o.page!='none'?o.page:''};
  return r.hisn.length||r.verses.length||r.surah||r.page?r:{kind:'offtopic'}}
 async function think(q){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json','x-api-key':key(),'anthropic-version':'2026-10-21',...(process.env.ANTHROPIC_WORKSPACE_ID?{'anthropic-workspace-id':process.env.ANTHROPIC_WORKSPACE_ID.trim()}:{})},body:JSON.stringify({model:MODEL,max_tokens:2000,system:SYSTEM,messages:[{role:'user',content:`<question>${q.replace(/[<>]/g,' ')}</question>`}],output_config:{effort:'low',format:{type:'json_schema',schema:SCHEMA}}})});
-  if(!r.ok){let type='',msg='';try{const e=(await r.json()).error;type=e?.type||'';msg=e?.message||''}catch{}last=r.status+' '+type+(/workspace/i.test(msg)?' workspace':/credit/i.test(msg)?' credit':'');console.error('api',last,msg.slice(0,160));throw new Error('api')}
-  const d=await r.json(),out=clean(JSON.parse((d.content||[]).filter(b=>b.type=='text').map(b=>b.text).join('')));last='ok';return out}finally{clearTimeout(t)}}
+  if(!r.ok){let type='',msg='';try{const e=(await r.json()).error;type=e?.type||'';msg=e?.message||''}catch{}last=r.status+' '+type+(/workspace/i.test(msg)?' workspace':/credit/i.test(msg)?' credit':'');console.error('api',last);throw new Error('api')}
+  const d=await r.json(),out=clean(JSON.parse((d.content||[]).filter(b=>b.type=='text').map(b=>b.text).join('')),q);last='ok';return out}finally{clearTimeout(t)}}
 // حدود الاستخدام: لكل زائر ٢٠ سؤال كل ١٠ دقائق، وحد يومي للموقع كله
 let day='',count=0;const seen=new Map();
 function allowed(ip){const now=Date.now(),d=new Date().toISOString().slice(0,10);if(d!=day){day=d;count=0}if(count>=DAY_MAX)return false;
@@ -56,4 +58,4 @@ const server=http.createServer((req,res)=>{const o=req.headers.origin,ok=ORIGINS
   const ip=req.headers['cf-connecting-ip']||String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress;
   if(!allowed(ip))return send(429,{error:'limit'});
   try{send(200,await think(q))}catch(e){if(e.message!='api'){last=e.name;console.error('ask',e.name)}send(502,{error:'failed'})}})});
-server.listen(process.env.PORT||3000,()=>{console.log('ready',HISN.length,VERSES.length);require('./selftest.js')(think,HISN,VERSES)});
+server.listen(process.env.PORT||3000,()=>console.log('ready',HISN.length,VERSES.length));

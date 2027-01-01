@@ -39,7 +39,7 @@ function clean(o){const kind=KINDS.includes(o?.kind)?o.kind:'offtopic';if(kind!=
  return r.hisn.length||r.verses.length||r.surah||r.page?r:{kind:'offtopic'}}
 async function think(q){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json','x-api-key':key(),'anthropic-version':'2026-10-21',...(process.env.ANTHROPIC_WORKSPACE_ID?{'anthropic-workspace-id':process.env.ANTHROPIC_WORKSPACE_ID.trim()}:{})},body:JSON.stringify({model:MODEL,max_tokens:2000,system:SYSTEM,messages:[{role:'user',content:`<question>${q.replace(/[<>]/g,' ')}</question>`}],output_config:{effort:'low',format:{type:'json_schema',schema:SCHEMA}}})});
-  if(!r.ok){let type='',msg='';try{const e=(await r.json()).error;type=e?.type||'';msg=e?.message||''}catch{}last=r.status+' '+type+(/workspace/i.test(msg)?' workspace':/credit/i.test(msg)?' credit':'');console.error('api',last);throw new Error('api')}
+  if(!r.ok){let type='',msg='';try{const e=(await r.json()).error;type=e?.type||'';msg=e?.message||''}catch{}last=r.status+' '+type+(/workspace/i.test(msg)?' workspace':/credit/i.test(msg)?' credit':'');console.error('api',last,msg.slice(0,160));throw new Error('api')}
   const d=await r.json(),out=clean(JSON.parse((d.content||[]).filter(b=>b.type=='text').map(b=>b.text).join('')));last='ok';return out}finally{clearTimeout(t)}}
 // حدود الاستخدام: لكل زائر ٢٠ سؤال كل ١٠ دقائق، وحد يومي للموقع كله
 let day='',count=0;const seen=new Map();

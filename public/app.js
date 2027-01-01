@@ -38,7 +38,7 @@ function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.g
  <div class="wall"><div class="in"><p class="k">مكتبة صدقة جارية عن</p><h1>${esc(CONFIG.name)}</h1><p class="d">${esc(CONFIG.prayer)}</p>
  <div class="lamps">${FIVE.map(k=>`<div class="${s.t[k]<=s.now?'on':k==s.next?'next':''}"><svg viewBox="0 0 100 88" aria-hidden="true"><path class="hole" d="M50 6L94 82H6z"/></svg>${NAMES[k]}<b>${clock(s.t[k],s.pl.tz)}</b></div>`).join('')}</div>
  <p class="count" id="count"></p></div></div></header>
- <div class="in"><div class="seek"><input class="find" id="all" type="search" placeholder="ابحث في الموقع كله" aria-label="بحث في الموقع"><a class="btn" href="#ask">المساعد</a></div><div id="allout"></div></div>
+ <div class="in"><div class="lead"><b>اسأل عن أي شيء تحتاجه</b><p>دعاء، آية، تفسير، ذكر، أو وقت صلاة. اكتبها وندلك عليها.</p></div><form class="seek" id="sf"><input class="find" id="all" type="search" enterkeyhint="search" autocomplete="off" placeholder="مثل: دعاء السفر" aria-label="اسأل أو ابحث في الموقع"><button class="btn">اسأل</button></form><div id="allout"></div></div>
  <div class="in home" id="rest">${fridayCard()}<a class="btn" href="#adhkar-${set.id}">${set.h}</a>
  <a class="row" href="#p-${last||1}"><span><b>${last?'أكمل قراءتك':'ابدأ القراءة من المصحف'}</b><span class="small">${last?`صفحة ${ar(last)}، سورة ${suraAt(last)}`:'سورة الفاتحة'}</span></span>${arrow}</a>
  <a class="row" href="#listen"><span><b>استمع للقرآن</b><span class="small">السديس، الدوسري، المعيقلي، الشمسان</span></span>${arrow}</a>
@@ -151,7 +151,10 @@ function wireSearch(){const box=$('#all'),out=$('#allout'),rest=$('#rest');let w
   const ask=row('#ask','ما لقيت اللي تبي؟','اسأل المساعد');
   out.innerHTML=a+'<p class="small" style="padding:14px 0">جارٍ البحث في الآيات</p>';let h=[],bad=0;try{h=await ayat(q)}catch{bad=1}
   if(my!=seq||!out.isConnected)return;out.innerHTML=(a+(bad?'<p class="small" style="padding:14px 0">تعذّر البحث في الآيات، تأكد من الاتصال.</p>':sec(`الآيات: ${ar(h.length)}`,h.slice(0,20).map(ayaRow)))||'<p class="small" style="padding:14px 0">ما فيه نتائج بهذي الكلمة.</p>')+`<div class="home">${h.length>20?row('#quran','باقي الآيات','ابحث من صفحة المصحف'):''}${ask}</div>`},250)};
+ $('#sf').onsubmit=e=>{e.preventDefault();toAsk()};out.onclick=e=>{if(e.target.closest('[href="#ask"]')){e.preventDefault();toAsk()}};
  if(store.q){box.value=store.q;box.oninput()}}
+// ينقل المكتوب في خانة الرئيسية إلى المساعد ويجاوب عليه مباشرة
+let pending='';const toAsk=()=>{pending=$('#all').value.trim();store.q='';location.hash='ask'};
 
 /* ---------- المساعد: يجيب من محتوى الموقع فقط، على الجهاز وبدون إرسال السؤال لأي جهة ---------- */
 const bab=(...h)=>h.map(x=>HISN.findIndex(s=>s.h.startsWith(x))).filter(i=>i>=0);
@@ -217,7 +220,7 @@ const chat=[];
 function ask(){view.innerHTML=top('المساعد','اكتب اللي تحتاجه وأدلك عليه')+`<div class="in"><div id="log" aria-live="polite"></div><div class="sugg">${['متى المغرب؟','أنا مهموم','دعاء السفر','سورة الكهف','آية عن الصبر','كم باقي على رمضان؟'].map(x=>`<button>${x}</button>`).join('')}</div><form id="af"><input class="find" id="aq" autocomplete="off" enterkeyhint="send" placeholder="اكتب سؤالك" aria-label="سؤالك"><button class="btn">أرسل</button></form><p class="small" style="padding-block:12px">يجيب من محتوى الموقع فقط، ولا يفتي. أسئلتك تبقى على جهازك.</p></div>`;
  const log=$('#log'),draw=()=>{log.innerHTML=chat.map(m=>`<div class="me">${esc(m.q)}</div><div class="bot">${m.a?`<p>${esc(m.a[0])}</p><div class="rows">${m.a[1]}</div>`:'<p>لحظة</p>'}</div>`).join('');log.querySelectorAll('.zikr').forEach(z=>z.querySelector('[data-share]').onclick=()=>share([...z.querySelectorAll('.t')].map(x=>x.innerText).join('\n')))};
  const send=async q=>{q=q.trim();if(!q)return;const m={q};chat.push(m);draw();try{m.a=await answer(q)}catch{m.a=['تعذّر البحث، تأكد من الاتصال وجرّب مرة ثانية.','']}if(!log.isConnected)return;draw();log.querySelectorAll('.me')[chat.length-1].scrollIntoView({block:'start',behavior:'smooth'})};
- $('#af').onsubmit=e=>{e.preventDefault();const i=$('#aq');send(i.value);i.value=''};view.querySelectorAll('.sugg button').forEach(b=>b.onclick=()=>send(b.textContent));draw()}
+ $('#af').onsubmit=e=>{e.preventDefault();const i=$('#aq');send(i.value);i.value=''};view.querySelectorAll('.sugg button').forEach(b=>b.onclick=()=>send(b.textContent));draw();if(pending){const q=pending;pending='';send(q)}}
 
 /* ---------- المصحف ---------- */
 let Q,loading;const load=()=>Q?Promise.resolve(Q):loading??=fetch('quran.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>Q=d).catch(e=>{loading=null;throw e});

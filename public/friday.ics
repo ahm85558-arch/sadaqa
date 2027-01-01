@@ -1,0 +1,23 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//sadaqa//friday//AR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:sunan-friday@sadaqa-mohammed-allahim
+DTSTAMP:20270101T000000Z
+DTSTART:20270101T090000
+DURATION:PT15M
+RRULE:FREQ=WEEKLY;BYDAY=FR
+SUMMARY:سنن الجمعة
+DESCRIPTION:الاغتسال، الطيب، التبكير، سورة الكهف،
+  الصلاة على النبي ﷺ، والدعاء آخر ساعة.
+URL:https://sadaqa-mohammed-allahim.onrender.com/#friday
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:سنن الجمعة
+TRIGGER:PT0S
+END:VALARM
+END:VEVENT
+END:VCALENDAR

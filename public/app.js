@@ -39,7 +39,7 @@ function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.g
  <div class="lamps">${FIVE.map(k=>`<div class="${s.t[k]<=s.now?'on':k==s.next?'next':''}"><svg viewBox="0 0 100 88" aria-hidden="true"><path class="hole" d="M50 6L94 82H6z"/></svg>${NAMES[k]}<b>${clock(s.t[k],s.pl.tz)}</b></div>`).join('')}</div>
  <p class="count" id="count"></p></div></div></header>
  <div class="in"><div class="seek"><input class="find" id="all" type="search" placeholder="ابحث في الموقع كله" aria-label="بحث في الموقع"><a class="btn" href="#ask">المساعد</a></div><div id="allout"></div></div>
- <div class="in home" id="rest"><a class="btn" href="#adhkar-${set.id}">${set.h}</a>
+ <div class="in home" id="rest">${fridayCard()}<a class="btn" href="#adhkar-${set.id}">${set.h}</a>
  <a class="row" href="#p-${last||1}"><span><b>${last?'أكمل قراءتك':'ابدأ القراءة من المصحف'}</b><span class="small">${last?`صفحة ${ar(last)}، سورة ${suraAt(last)}`:'سورة الفاتحة'}</span></span>${arrow}</a>
  ${khatmaCard()}
  <div id="give" class="rows"></div>
@@ -101,6 +101,28 @@ function tasbih(){let s={i:0,n:0,g:33,...store.get('tasbih',{})};
  $('.bead').onclick=()=>{s.n++;store.set('total',store.get('total',0)+1);if(s.g&&s.n%s.g==0){navigator.vibrate?.(60);toast('أتممت '+ar(s.n))}paint()};
  view.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{s.i=+b.dataset.i;s.n=0;paint()});view.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{s.g=+b.dataset.g;s.n=0;paint()});$('#zero').onclick=()=>{s.n=0;paint()};paint()}
 
+/* ---------- سنن الجمعة: من مغرب الخميس إلى مغرب الجمعة ---------- */
+const SUNAN=[
+ ['الاغتسال','اغتسل قبل ما تروح للصلاة.','رواه البخاري ومسلم'],
+ ['الطيب وأحسن الثياب','تطيّب والبس أحسن ما عندك.','رواه أبو داود وأحمد'],
+ ['التبكير للمسجد','من راح في الساعة الأولى فكأنما قرّب بدنة.','رواه البخاري ومسلم'],
+ ['الإنصات للخطبة','لا تتكلم والإمام يخطب، ولا حتى تسكّت غيرك.','رواه البخاري ومسلم'],
+ ['قراءة سورة الكهف','اقرأها في أي وقت من يوم الجمعة.','رواه الحاكم والبيهقي','#p-293','افتح سورة الكهف'],
+ ['الإكثار من الصلاة على النبي ﷺ','أكثر منها اليوم كله.','رواه أبو داود','#tasbih','عدّها بالمسبحة'],
+ ['تحرّي ساعة الإجابة','فيها ساعة يُستجاب فيها الدعاء، ومن أرجى أوقاتها آخر ساعة بعد العصر.','رواه البخاري ومسلم، وتحديد آخر ساعة رواه أبو داود','#dua','ادعُ للوالد وذريته']];
+function jumua(){const pl=place(),now=new Date(),wd=d=>new Intl.DateTimeFormat('en-US',{timeZone:pl.tz,weekday:'short'}).format(d),day=d=>new Intl.DateTimeFormat('en-CA',{timeZone:pl.tz}).format(d),m=timesFor(pl,now).maghrib,w=wd(now);
+ if(w=='Thu'&&now>=m)return{key:day(new Date(+now+864e5)),night:1};
+ if(w=='Fri'&&now<m)return{key:day(now),last:m-now<=36e5};return null}
+const sunnaDone=j=>{const v=store.get('jumua',{});return v.d==j.key&&Array.isArray(v.c)?v.c:[]};
+function fridayCard(){const j=jumua();if(!j)return'';const n=sunnaDone(j).length;
+ return`<a class="kcard" href="#friday"><b>${j.night?'الليلة ليلة الجمعة':'سنن الجمعة'}</b><span>${j.last?'هذي آخر ساعة من الجمعة، من أرجى أوقات الإجابة. أكثر من الدعاء.':j.night?'ابدأ بالصلاة على النبي ﷺ، واستعد لسنن بكرة.':'الاغتسال والطيب والتبكير وسورة الكهف والصلاة على النبي ﷺ.'}</span><span class="go">${n==SUNAN.length?'أتممتها كلها، تقبّل الله':n?`أتممت ${ar(n)} من ${ar(SUNAN.length)}`:'افتح السنن'}</span></a>`}
+function friday(){const j=jumua();
+ view.innerHTML=top('سنن الجمعة',j?(j.night?'الليلة ليلة الجمعة':'جمعة مباركة، علّم على اللي سويته'):'تظهر في الرئيسية كل جمعة')+`<div class="in">${SUNAN.map(([h,d,src,u,l],i)=>`<div class="zikr sunna" data-i="${i}"><h3>${h}</h3><p>${d}</p><p class="small">${src}</p><div class="foot">${u?`<a class="lnk" href="${u}">${l}</a>`:'<span></span>'}${j?'<button class="num"></button>':''}</div></div>`).join('')}
+ <h2>تذكير في جوالك</h2><p>أضف موعد أسبوعي لتقويمك، ينبهك كل جمعة الساعة ٩ الصباح حتى لو ما فتحت الموقع.</p><div class="home"><a class="btn" href="friday.ics">أضف التذكير للتقويم</a></div></div>`;
+ view.querySelectorAll('[href="#tasbih"]').forEach(a=>a.onclick=()=>{const t=store.get('tasbih',{});if(t.i!=7)store.set('tasbih',{...t,i:7,n:0,g:100})});
+ if(!j)return;const paint=()=>{const c=sunnaDone(j);view.querySelectorAll('.sunna').forEach((e,i)=>{const on=c.includes(i),b=e.querySelector('.num');e.classList.toggle('done',on);b.textContent=on?'تم':'سويتها';b.setAttribute('aria-pressed',on)})};
+ view.querySelectorAll('.sunna .num').forEach((b,i)=>b.onclick=()=>{const c=sunnaDone(j),n=c.includes(i)?c.filter(x=>x!=i):[...c,i];store.set('jumua',{d:j.key,c:n});paint();if(n.length==SUNAN.length)toast('أتممت سنن الجمعة، تقبّل الله')});paint()}
+
 /* ---------- حصن المسلم ---------- */
 const hText=x=>x.v?x.v.map(k=>VERSES[k]).join('\n'):x.t;
 const hCard=x=>`<div class="zikr">${x.v?x.v.map(k=>`<p class="t ay">${x.b?BSM+'<br>':''}${VERSES[k]}</p>`).join(''):`<p class="t">${x.t}</p>`}<div class="foot"><span class="small">${ar(x.d||'')}</span><span class="acts"><button data-share>شارك</button></span></div></div>`;
@@ -116,7 +138,7 @@ function hisnPage(n){const i=n-1,s=HISN[i];if(!s)return hisn();
  view.querySelectorAll('[data-share]').forEach((b,j)=>b.onclick=()=>share(s.h+'\n'+hText(s.items[j])))}
 
 /* ---------- البحث الشامل ---------- */
-const PAGES=[['المصحف','#quran','قران قراءة سور'],['أذكار الصباح','#adhkar-morning','اذكار'],['أذكار المساء','#adhkar-evening','اذكار'],['أذكار بعد الصلاة','#adhkar-after-prayer','اذكار'],['أذكار النوم','#adhkar-sleep','اذكار'],['أذكار الاستيقاظ','#adhkar-waking','اذكار'],['حصن المسلم','#hisn','ادعية اذكار'],['المسبحة','#tasbih','تسبيح عداد استغفار'],['أوقات الصلاة والقبلة','#prayer','اذان فجر ظهر عصر مغرب عشاء بوصلة مواقيت'],['ختمة رمضان','#khatma','ختم ورد'],['أدعية للوالدين والذرية','#dua','دعاء ابوي امي اولاد'],['المساعد','#ask','سؤال مساعدة']];
+const PAGES=[['المصحف','#quran','قران قراءة سور'],['أذكار الصباح','#adhkar-morning','اذكار'],['أذكار المساء','#adhkar-evening','اذكار'],['أذكار بعد الصلاة','#adhkar-after-prayer','اذكار'],['أذكار النوم','#adhkar-sleep','اذكار'],['أذكار الاستيقاظ','#adhkar-waking','اذكار'],['حصن المسلم','#hisn','ادعية اذكار'],['المسبحة','#tasbih','تسبيح عداد استغفار'],['أوقات الصلاة والقبلة','#prayer','اذان فجر ظهر عصر مغرب عشاء بوصلة مواقيت'],['ختمة رمضان','#khatma','ختم ورد'],['أدعية للوالدين والذرية','#dua','دعاء ابوي امي اولاد'],['سنن الجمعة','#friday','يوم الجمعة الكهف اغتسال'],['المساعد','#ask','سؤال مساعدة']];
 const row=(h,t,sub='')=>`<a class="row" href="${h}"><span><b>${t}</b>${sub?`<span class="small">${sub}</span>`:''}</span>${arrow}</a>`;
 const suraHits=q=>{const k=norm(q.replace(/سور[ةه]/g,''));return k?SURAS.map((s,i)=>i).filter(i=>norm(SURAS[i][0]).includes(k)):[]};
 const suraRow=i=>row('#p-'+SURAS[i][3],'سورة '+SURAS[i][0],'صفحة '+ar(SURAS[i][3]));
@@ -166,6 +188,7 @@ async function answer(raw){const q=plain(raw),num=+(q.match(/\d+/)||[])[0],links
  if(/حكم|حلال|حرام|يجوز|فتوي|يصح|تجب|واجب علي|يبطل|كفاره يمين/.test(q))return['هذا سؤال فتوى، وما أقدر أفتي فيه. اسأل أهل العلم أو الرئاسة العامة للبحوث العلمية والإفتاء.',''];
  if(/^(السلام عليكم|سلام)/.test(q)&&q.length<30)return['وعليكم السلام ورحمة الله. وش تحتاج؟',''];
  if(/^(شكرا|مشكور|يعطيك|جزاك)/.test(q))return['وإياك، وتقبّل الله منا ومنك.',''];
+ if(/جمعه/.test(q))return['تفضل، سنن يوم الجمعة:',row('#friday','سنن الجمعة')+row('#p-293','سورة الكهف')];
  if(/قبله|كعبه|بوصله/.test(q)){const p=place();return[`القبلة من ${p.name} على ${ar(Math.round(adhan.Qibla(new adhan.Coordinates(p.lat,p.lon))))} درجة من الشمال. افتح البوصلة وهي توجهك.`,row('#prayer','بوصلة القبلة')]}
  if(/ختم|ورد(ي|ك)?( |$)/.test(q))return[khatmaLine()+'.',row('#khatma','ختمة رمضان')];
  if(/رمضان/.test(q)&&/متي|كم|باقي/.test(q)){const r=ramadan();return[r.wait?`باقي على رمضان ${daysW(r.wait)} تقريبًا حسب تقويم أم القرى، وقد يتغير يوم مع الرؤية.`:'رمضان مبارك، نحن في الشهر الكريم.',row('#khatma','جهّز ختمتك')]}
@@ -291,7 +314,7 @@ function route(){const h=decodeURIComponent(location.hash.slice(1))||'home';clea
  const sec=h.startsWith('p-')||h=='quran'||h=='khatma'?'quran':h.startsWith('adhkar')||h.startsWith('hisn')||h=='tasbih'?'adhkar':h=='prayer'||h=='dua'?h:'home';
  document.querySelectorAll('#nav a').forEach(a=>a.hash=='#'+sec?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  scrollTo(0,0);
- if(h.startsWith('p-'))page(h);else if(h.startsWith('adhkar-'))zikrSet(h.slice(7));else if(h.startsWith('hisn-'))hisnPage(+h.slice(5));else({home,hisn,ask,admin,khatma,quran,adhkar,tasbih,prayer,dua}[h]||home)()}
+ if(h.startsWith('p-'))page(h);else if(h.startsWith('adhkar-'))zikrSet(h.slice(7));else if(h.startsWith('hisn-'))hisnPage(+h.slice(5));else({home,hisn,ask,admin,friday,khatma,quran,adhkar,tasbih,prayer,dua}[h]||home)()}
 addEventListener('hashchange',route);route();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['','#home','#prayer'].includes(location.hash)&&!$('#all')?.value)route()});
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

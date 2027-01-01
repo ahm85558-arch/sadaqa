@@ -97,3 +97,4 @@ h2{font:700 25px/1.5 Amiri,serif;margin:28px 0 10px}
 .sugg{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px}.sugg button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);font-size:15px}
 #af{display:grid;grid-template-columns:1fr auto;gap:10px;position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));background:var(--bg);padding-block:10px}#af .btn{width:auto}
 #give:empty{display:none}.kcard.give{background:var(--palm);color:var(--onpalm)}.kcard.give .go{color:inherit;text-decoration:underline}
+.lnk{color:var(--palm);font-weight:600;text-decoration:underline;min-height:44px;display:inline-flex;align-items:center}.sunna h3{font-size:18px;margin:0}.sunna.done p{opacity:.5}

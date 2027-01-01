@@ -65,7 +65,9 @@ async function visits(){const el=$('#visits');if(!live()||!el)return;const d=tod
 /* ---------- روابط إحسان: لا يُعرض ولا يُقبل إلا رابط من نطاق ehsan.sa ---------- */
 const ehsan=u=>{try{const x=new URL(u);return x.protocol=='https:'&&!x.username&&!x.port&&/^([a-z0-9-]+\.)*ehsan\.sa$/.test(x.hostname)?x.href:null}catch{return null}};
 const linksOf=a=>(Array.isArray(a)?a:[]).map(x=>({t:String(x?.t||'').slice(0,80)||'تبرّع عبر إحسان',u:ehsan(x?.u)})).filter(x=>x.u);
-async function donate(){const el=$('#give');try{const a=linksOf(await(await fetch('links.json',{cache:'no-cache'})).json());if(el.isConnected&&a.length)el.innerHTML=a.map(x=>`<a class="kcard give" href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b><span class="go">افتح الرابط في منصة إحسان</span></a>`).join('')}catch{}}
+async function donate(){const el=$('#give');try{const read=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;return r.json()};
+ // النسخة الأحدث من GitHub مباشرة، وإن تعذّرت فالنسخة المنشورة مع الموقع
+ const a=linksOf(await read(live()?`https://raw.githubusercontent.com/${CONFIG.repo}/main/public/links.json`:'links.json').catch(()=>read('links.json')));if(el.isConnected&&a.length)el.innerHTML=a.map(x=>`<a class="kcard give" href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b><span class="go">افتح الرابط في منصة إحسان</span></a>`).join('')}catch{}}
 
 /* ---------- صفحة صاحب الموقع (#admin): الحفظ يمر عبر GitHub بمفتاح محفوظ في جهازه فقط ---------- */
 const b64=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t))), unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));

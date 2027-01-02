@@ -44,8 +44,10 @@ const PALM=(()=>{const f=n=>n.toFixed(1);let frond='',spine='',dates='';
  const trunk=h=>`M-5 2C-6 ${h*.4} -9 ${h*.75} -13 ${h}H13C9 ${h*.75} 6 ${h*.4} 5 2z`;
  return{frond,spine,dates,trunk}})();
 const palm=(x,y,h,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path class="tr" d="${PALM.trunk(h/k)}"/><path class="fr" d="${PALM.frond}"/><path class="sp" d="${PALM.spine}"/><path class="dt" d="${PALM.dates}"/></g>`;
-// نخل يطلع من ورا الجدار
-const grove=()=>`<svg class="grove" viewBox="0 -8 400 158" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${palm(112,92,70,.4)}${palm(284,98,62,.38)}${palm(64,70,92,.5)}${palm(332,60,102,.54)}</svg>`;
+// نخل يطلع من ورا الجدار، وينزل خلفه كل ما نزل الزائر في الصفحة
+const grove=()=>`<svg class="grove" viewBox="0 -8 400 158" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${[[112,92,70,.4,.85],[284,98,62,.38,.75],[64,70,92,.5,1.05],[332,60,102,.54,1.2]].map(a=>`<g class="sink" style="--v:${a[4]}">${palm(...a.slice(0,4))}</g>`).join('')}</svg>`;
+let sinking=0;const sink=()=>{sinking=0;const g=$('.grove');if(g)g.style.setProperty('--s',Math.min(260,Math.max(0,scrollY))*400/Math.min(640,innerWidth))};
+addEventListener('scroll',()=>{if(!sinking)sinking=requestAnimationFrame(sink)},{passive:true});
 function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.get('page',0);
  view.innerHTML=`<header><div class="sky" data-t="${s.phase}"><div class="in"><span>${hijri(s.now,s.pl.tz)}</span><span>${s.pl.name}</span></div>${grove()}${merlons()}</div>
  <div class="wall"><div class="in"><p class="k">مكتبة صدقة جارية عن</p><h1>${esc(CONFIG.name)}</h1><p class="d">${esc(CONFIG.prayer)}</p>
@@ -62,7 +64,7 @@ function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.g
  <a class="row" href="#dua"><span><b>ادعُ له ولذريته</b><span class="small">أدعية من القرآن والسنة</span></span>${arrow}</a>
  <p class="hadith">«إِذَا مَاتَ الْإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلَّا مِنْ ثَلَاثَةٍ: إِلَّا مِنْ صَدَقَةٍ جَارِيَةٍ، أَوْ عِلْمٍ يُنْتَفَعُ بِهِ، أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ»<br><span class="small">رواه مسلم</span></p>
  <button class="btn alt" id="share">شارك الموقع</button><p class="small" id="visits" style="text-align:center;min-height:24px"></p></div>`;
- wireSearch();donate();visits();
+ sink();wireSearch();donate();visits();
  $('#share').onclick=()=>share(CONFIG.shareText,location.href.split('#')[0]);
  tick(()=>{const n=state();if(n.next!=s.next&&!$('#all').value)return home();$('#count').textContent=NAMES[n.next]+' '+left(n.at-n.now)})}
 async function share(text,url){

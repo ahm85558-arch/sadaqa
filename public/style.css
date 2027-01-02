@@ -29,6 +29,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 .sky .in{display:flex;justify-content:space-between;gap:12px;font-size:14px;text-shadow:0 1px 3px #0007}
 .grove{display:block;width:100%;max-width:640px;height:auto;margin:10px auto 0;--leaf:#1d4a30;--wood:#4a2f1a}
 .sky[data-t=night] .grove{--leaf:#3f7d58;--wood:#7a5636}.sky[data-t=maghrib] .grove,.sky[data-t=fajr] .grove{--leaf:#173a2a;--wood:#33210f}
+@media(prefers-reduced-motion:no-preference){.sink{transform:translateY(calc(var(--s,0)*var(--v)*1px));will-change:transform}}
 .grove .tr{fill:var(--wood)}.grove .fr,.grove .sp{fill:none;stroke:var(--leaf);stroke-width:2.4;stroke-linecap:round}.grove .sp{stroke-width:3.2}.grove .dt{fill:#e9a63a}
 .merlon{display:block;position:relative;width:100%;height:52px;margin-top:-44px;margin-bottom:-1px}
 .wall{background:var(--mud);color:#fff;padding:14px 0 30px;text-align:center}

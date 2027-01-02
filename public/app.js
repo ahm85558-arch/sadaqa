@@ -46,8 +46,24 @@ const PALM=(()=>{const f=n=>n.toFixed(1);let frond='',spine='',dates='';
 const palm=(x,y,h,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path class="tr" d="${PALM.trunk(h/k)}"/><path class="fr" d="${PALM.frond}"/><path class="sp" d="${PALM.spine}"/><path class="dt" d="${PALM.dates}"/></g>`;
 // نخل يطلع من ورا الجدار
 const grove=()=>`<svg class="grove" viewBox="0 -8 400 158" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${palm(112,92,70,.4)}${palm(284,98,62,.38)}${palm(64,70,92,.5)}${palm(332,60,102,.54)}</svg>`;
+// السماء: شمس وغيوم نهارًا، وقمر بشكله حسب اليوم الهجري ونجوم ليلًا. رسم ثابت بلا حركة
+const WX=(pl)=>{const k=pl.lat.toFixed(1)+','+pl.lon.toFixed(1),w=store.get('wx',null);return w&&w.k==k&&Date.now()-w.t<72e5?w:null};
+async function weather(pl){const w=WX(pl);if(w&&Date.now()-w.t<18e5)return false;const la=pl.lat.toFixed(1),lo=pl.lon.toFixed(1),c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=cloud_cover,weather_code`,{signal:c.signal});if(!r.ok)return false;const d=(await r.json()).current;if(!Number.isFinite(d?.cloud_cover)||!Number.isFinite(d?.weather_code))return false;store.set('wx',{k:la+','+lo,t:Date.now(),c:d.cloud_cover,w:d.weather_code});return true}catch{return false}finally{clearTimeout(t)}}
+const STARS=(()=>{let r=7,d='',b='';const n=()=>(r=r*16807%2147483647)/2147483647;for(let i=0;i<70;i++){const x=(n()*400).toFixed(1),y=(n()*165+4).toFixed(1),z=i%9?n()*.5+.45:1.25;const q=`M${x-z} ${y}a${z} ${z} 0 1 0 ${2*z} 0a${z} ${z} 0 1 0 ${-2*z} 0`;if(i%3)d+=q;else b+=q}return`<path d="${d}" opacity=".6"/><path d="${b}"/>`})();
+const cloud=(x,y,k)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M-30 0a9 9 0 0 1 1-18a14 14 0 0 1 25-7a11 11 0 0 1 18 6a9.6 9.6 0 0 1 4 19z"/>`;
+const hijriDay=s=>+new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{timeZone:s.pl.tz,day:'numeric'}).formatToParts(s.now).find(x=>x.type=='day').value;
+function moon(s){let d=hijriDay(s);if(s.now>=s.t.maghrib)d++;const p=Math.min(d,29.5)/29.5,R=15,c=Math.cos(2*Math.PI*p),wax=p<.5,rx=Math.abs(c)*R;
+ // نصف مضيء ثابت، ونصف بيضاوي يزيد أو ينقص مع الشهر
+ return`<g transform="translate(200 84) rotate(-18)"><circle r="${R}" fill="#fff" opacity=".1"/><path fill="#fdf3d3" d="M0 ${-R}A${R} ${R} 0 0 ${wax?1:0} 0 ${R}A${rx.toFixed(2)} ${R} 0 0 ${(wax?c>0:c<=0)?0:1} 0 ${-R}z"/></g>`}
+function heavens(s){const w=WX(s.pl),cov=w?w.c:25,code=w?w.w:1,wet=code>=51&&code<=67||code>=80&&code<=82||code>=95,dull=cov>=80||wet||code==45||code==48,day=s.phase=='day'||s.phase=='asr',n=cov<12&&!wet?0:cov<45?2:cov<80&&!wet?3:5;
+ let o='';if(day){const p=(s.now-s.t.sunrise)/(s.t.maghrib-s.t.sunrise),x=330-260*p,y=112-42*Math.sin(Math.PI*p);if(!dull)o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="27" fill="#ffe9a8" opacity=".28"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="#ffdf80"/>`}else if(!dull)o+=moon(s);
+ o+=`<g class="cl">${[[150,98,.85],[262,74,.7],[205,128,.75],[80,66,.8],[338,62,.75]].slice(0,n).map(a=>cloud(...a)).join('')}</g>`;
+ if(wet){let d='';for(let i=0;i<34;i++)d+=`M${(i*47)%400+6} ${76+(i*29)%92}l-3 9`;o+=`<path d="${d}" stroke="#dcebf5" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>`}
+ if(code>=95)o+='<path d="M204 106l-10 17h8l-5 15 15-20h-8l6-12z" fill="#ffdf80"/>';
+ return`${day||dull?'':`<svg class="hv st" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${STARS}</svg>`}<svg class="hv${dull?' dl':''}" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${o}</svg>`}
 function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.get('page',0);
- view.innerHTML=`<header><div class="sky" data-t="${s.phase}"><div class="in"><span>${hijri(s.now,s.pl.tz)}</span><span>${s.pl.name}</span></div>${grove()}${merlons()}</div>
+ view.innerHTML=`<header><div class="sky" data-t="${s.phase}"><div id="hv">${heavens(s)}</div><div class="in"><span>${hijri(s.now,s.pl.tz)}</span><span>${s.pl.name}</span></div>${grove()}${merlons()}</div>
  <div class="wall"><div class="in"><p class="k">مكتبة صدقة جارية عن</p><h1>${esc(CONFIG.name)}</h1><p class="d">${esc(CONFIG.prayer)}</p>
  <div class="lamps">${FIVE.map(k=>`<div class="${s.t[k]<=s.now?'on':k==s.next?'next':''}"><svg viewBox="0 0 100 88" aria-hidden="true"><path class="hole" d="M50 6L94 82H6z"/></svg>${NAMES[k]}<b>${clock(s.t[k],s.pl.tz)}</b></div>`).join('')}</div>
  <p class="count" id="count"></p></div></div></header>
@@ -61,7 +77,8 @@ function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.g
  <a class="row" href="#tasbih"><span><b>المسبحة</b><span class="small">${store.get('total',0)?ar(store.get('total',0))+' تسبيحة إلى الآن':'عدّاد يحفظ تسبيحك'}</span></span>${arrow}</a>
  <a class="row" href="#dua"><span><b>ادعُ له ولذريته</b><span class="small">أدعية من القرآن والسنة</span></span>${arrow}</a>
  <p class="hadith">«إِذَا مَاتَ الْإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلَّا مِنْ ثَلَاثَةٍ: إِلَّا مِنْ صَدَقَةٍ جَارِيَةٍ، أَوْ عِلْمٍ يُنْتَفَعُ بِهِ، أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ»<br><span class="small">رواه مسلم</span></p>
- <button class="btn alt" id="share">شارك الموقع</button><p class="small" id="visits" style="text-align:center;min-height:24px"></p></div>`;
+ <button class="btn alt" id="share">شارك الموقع</button><p class="small" id="visits" style="text-align:center;min-height:24px"></p><p class="small" id="wxc" style="text-align:center" hidden>حالة السماء من <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="text-decoration:underline">Open-Meteo</a></p></div>`;
+ weather(s.pl).then(ok=>{const e=$('#hv');if(e){if(ok)e.innerHTML=heavens(state());if(WX(s.pl))$('#wxc').hidden=false}});
  wireSearch();donate();visits();
  $('#share').onclick=()=>share(CONFIG.shareText,location.href.split('#')[0]);
  tick(()=>{const n=state();if(n.next!=s.next&&!$('#all').value)return home();$('#count').textContent=NAMES[n.next]+' '+left(n.at-n.now)})}

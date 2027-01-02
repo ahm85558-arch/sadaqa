@@ -33,8 +33,21 @@ const nowSet=s=>s.now>=s.t.fajr&&s.now<s.t.dhuhr?'morning':s.now>=s.t.asr&&(+s.n
 
 /* ---------- الرئيسية ---------- */
 const merlons=()=>{let d='M0 52V34';for(let x=0;x<1200;x+=60)d+=`H${x+10}V22H${x+17}V12H${x+24}V2H${x+36}V12H${x+43}V22H${x+50}V34H${x+60}`;return`<svg class="merlon" viewBox="0 0 1200 52" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--mud)" d="${d}V52z"/></svg>`};
+// نخلة تُرسم بالحساب: جذع وسعف وعذوق
+const PALM=(()=>{const f=n=>n.toFixed(1);let frond='',spine='',dates='';
+ const arc=(ang,len,drop)=>{const a=ang*Math.PI/180,ex=Math.cos(a)*len,ey=-Math.sin(a)*len+drop,cx=Math.cos(a)*len*.55,cy=-Math.sin(a)*len*.95-drop*.25;
+  spine+=`M0 0Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}`;const N=26;
+  for(let i=3;i<=N;i++){const t=i/N,u=1-t,x=2*u*t*cx+t*t*ex,y=2*u*t*cy+t*t*ey,dx=2*u*cx+2*t*(ex-cx),dy=2*u*cy+2*t*(ey-cy),m=Math.hypot(dx,dy),tx=dx/m,ty=dy/m,l=Math.sin(Math.PI*Math.min(1,t*.8+.12))*25+3;
+   for(const s of[1,-1])frond+=`M${f(x)} ${f(y)}l${f((tx*.75-ty*.66*s)*l)} ${f((ty*.75+tx*.66*s)*l+3)}`}};
+ [[8,104,46],[30,112,28],[54,112,10],[80,104,0],[104,106,2],[128,112,12],[151,112,30],[173,104,48],[-8,78,58],[188,78,60]].forEach(a=>arc(...a));
+ for(const[x,y]of[[-15,20],[15,22],[1,27]]){spine+=`M0 2Q${f(x*.8)} ${f(y*.2)} ${x} ${y}`;for(const[a,b]of[[0,0],[-6,5],[6,5],[-3,11],[4,12],[0,18]])dates+=`M${x+a-3.1} ${y+b}a3.1 4.3 0 1 0 6.2 0a3.1 4.3 0 1 0-6.2 0`}
+ const trunk=h=>`M-5 2C-6 ${h*.4} -9 ${h*.75} -13 ${h}H13C9 ${h*.75} 6 ${h*.4} 5 2z`;
+ return{frond,spine,dates,trunk}})();
+const palm=(x,y,h,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path class="tr" d="${PALM.trunk(h/k)}"/><path class="fr" d="${PALM.frond}"/><path class="sp" d="${PALM.spine}"/><path class="dt" d="${PALM.dates}"/></g>`;
+// نخل يطلع من ورا الجدار
+const grove=()=>`<svg class="grove" viewBox="0 -8 400 158" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${palm(112,92,70,.4)}${palm(292,98,62,.38)}${palm(60,70,92,.5)}${palm(340,60,102,.54)}</svg>`;
 function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.get('page',0);
- view.innerHTML=`<header><div class="sky" data-t="${s.phase}"><div class="in"><span>${hijri(s.now,s.pl.tz)}</span><span>${s.pl.name}</span></div>${merlons()}</div>
+ view.innerHTML=`<header><div class="sky" data-t="${s.phase}"><div class="in"><span>${hijri(s.now,s.pl.tz)}</span><span>${s.pl.name}</span></div>${grove()}${merlons()}</div>
  <div class="wall"><div class="in"><p class="k">مكتبة صدقة جارية عن</p><h1>${esc(CONFIG.name)}</h1><p class="d">${esc(CONFIG.prayer)}</p>
  <div class="lamps">${FIVE.map(k=>`<div class="${s.t[k]<=s.now?'on':k==s.next?'next':''}"><svg viewBox="0 0 100 88" aria-hidden="true"><path class="hole" d="M50 6L94 82H6z"/></svg>${NAMES[k]}<b>${clock(s.t[k],s.pl.tz)}</b></div>`).join('')}</div>
  <p class="count" id="count"></p></div></div></header>

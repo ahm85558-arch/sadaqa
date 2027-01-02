@@ -45,7 +45,7 @@ const PALM=(()=>{const f=n=>n.toFixed(1);let frond='',spine='',dates='';
  return{frond,spine,dates,trunk}})();
 const palm=(x,y,h,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path class="tr" d="${PALM.trunk(h/k)}"/><path class="fr" d="${PALM.frond}"/><path class="sp" d="${PALM.spine}"/><path class="dt" d="${PALM.dates}"/></g>`;
 // نخل يطلع من ورا الجدار
-const grove=()=>`<svg class="grove" viewBox="0 -8 400 158" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${palm(112,92,70,.4)}${palm(292,98,62,.38)}${palm(60,70,92,.5)}${palm(340,60,102,.54)}</svg>`;
+const grove=()=>`<svg class="grove" viewBox="0 -8 400 158" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${palm(112,92,70,.4)}${palm(284,98,62,.38)}${palm(64,70,92,.5)}${palm(332,60,102,.54)}</svg>`;
 function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.get('page',0);
  view.innerHTML=`<header><div class="sky" data-t="${s.phase}"><div class="in"><span>${hijri(s.now,s.pl.tz)}</span><span>${s.pl.name}</span></div>${grove()}${merlons()}</div>
  <div class="wall"><div class="in"><p class="k">مكتبة صدقة جارية عن</p><h1>${esc(CONFIG.name)}</h1><p class="d">${esc(CONFIG.prayer)}</p>

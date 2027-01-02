@@ -1,5 +1,5 @@
 // يحفظ الموقع ليعمل بدون إنترنت، ويجلب النسخة الأحدث إذا توفر الاتصال
-const C='sadaqa-v1',FILES=['./','index.html','style.css','config.js','verses.js','adhkar.js','hisn.js','adhan.js','app.js','quran.json','links.json','manifest.webmanifest','icon-192.png','fonts/quran.woff2','fonts/amiri.woff2','fonts/amiri-bold.woff2','fonts/readex.woff2','fonts/readex-latin.woff2'];
+const C='shaya-hessa-v1',FILES=['./','index.html','style.css','config.js','verses.js','adhkar.js','hisn.js','adhan.js','app.js','quran.json','links.json','manifest.webmanifest','icon-192.png','fonts/quran.woff2','fonts/amiri.woff2','fonts/amiri-bold.woff2','fonts/ruqaa.woff2','fonts/alexandria.woff2','fonts/alexandria-latin.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||u.origin!=location.origin)return;

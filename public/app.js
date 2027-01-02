@@ -32,11 +32,24 @@ const hijri=(d,tz)=>new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab
 const nowSet=s=>s.now>=s.t.fajr&&s.now<s.t.dhuhr?'morning':s.now>=s.t.asr&&(+s.now-s.t.isha)<36e5?'evening':(s.now>=s.t.isha||s.now<s.t.fajr)?'sleep':'after-prayer';
 
 /* ---------- الرئيسية ---------- */
-const merlons=()=>{let d='M0 52V34';for(let x=0;x<1200;x+=60)d+=`H${x+10}V22H${x+17}V12H${x+24}V2H${x+36}V12H${x+43}V22H${x+50}V34H${x+60}`;return`<svg class="merlon" viewBox="0 0 1200 52" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--mud)" d="${d}V52z"/></svg>`};
+// نخلة تُرسم بالحساب: جذع وسعف وعذوق، تُستخدم في الواجهة وفي الصور
+const PALM=(()=>{const f=n=>n.toFixed(1);let frond='',spine='',dates='';
+ const arc=(ang,len,drop)=>{const a=ang*Math.PI/180,ex=Math.cos(a)*len,ey=-Math.sin(a)*len+drop,cx=Math.cos(a)*len*.55,cy=-Math.sin(a)*len*.95-drop*.25;
+  spine+=`M0 0Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}`;const N=26;
+  for(let i=3;i<=N;i++){const t=i/N,u=1-t,x=2*u*t*cx+t*t*ex,y=2*u*t*cy+t*t*ey,dx=2*u*cx+2*t*(ex-cx),dy=2*u*cy+2*t*(ey-cy),m=Math.hypot(dx,dy),tx=dx/m,ty=dy/m,l=Math.sin(Math.PI*Math.min(1,t*.8+.12))*25+3;
+   for(const s of[1,-1])frond+=`M${f(x)} ${f(y)}l${f((tx*.75-ty*.66*s)*l)} ${f((ty*.75+tx*.66*s)*l+3)}`}};
+ [[8,104,46],[30,112,28],[54,112,10],[80,104,0],[104,106,2],[128,112,12],[151,112,30],[173,104,48],[-8,78,58],[188,78,60]].forEach(a=>arc(...a));
+ for(const[x,y]of[[-15,20],[15,22],[1,27]]){spine+=`M0 2Q${f(x*.8)} ${f(y*.2)} ${x} ${y}`;for(const[a,b]of[[0,0],[-6,5],[6,5],[-3,11],[4,12],[0,18]])dates+=`M${x+a-3.1} ${y+b}a3.1 4.3 0 1 0 6.2 0a3.1 4.3 0 1 0-6.2 0`}
+ const trunk=h=>`M-5 2C-6 ${h*.4} -9 ${h*.75} -13 ${h}H13C9 ${h*.75} 6 ${h*.4} 5 2z`;
+ return{frond,spine,dates,trunk}})();
+const palm=(x,y,h,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path class="tr" d="${PALM.trunk(h/k)}"/><path class="fr" d="${PALM.frond}"/><path class="sp" d="${PALM.spine}"/><path class="dt" d="${PALM.dates}"/></g>`;
+// امتلاء الساقي: من الفجر إلى العشاء، والمسافة بين كل صلاتين متساوية
+const flow=s=>{const a=FIVE.map(k=>+s.t[k]),n=+s.now;if(n<a[0])return 0;if(n>=a[4])return 1;const i=a.findLastIndex(x=>x<=n);return(i+(n-a[i])/(a[i+1]-a[i]))/4};
 function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.get('page',0);
- view.innerHTML=`<header><div class="sky" data-t="${s.phase}"><div class="in"><span>${hijri(s.now,s.pl.tz)}</span><span>${s.pl.name}</span></div>${merlons()}</div>
- <div class="wall"><div class="in"><p class="k">مكتبة صدقة جارية عن</p><h1>${esc(CONFIG.name)}</h1><p class="d">${esc(CONFIG.prayer)}</p>
- <div class="lamps">${FIVE.map(k=>`<div class="${s.t[k]<=s.now?'on':k==s.next?'next':''}"><svg viewBox="0 0 100 88" aria-hidden="true"><path class="hole" d="M50 6L94 82H6z"/></svg>${NAMES[k]}<b>${clock(s.t[k],s.pl.tz)}</b></div>`).join('')}</div>
+ view.innerHTML=`<header class="sky" data-t="${s.phase}"><div class="in meta"><span>${hijri(s.now,s.pl.tz)}</span><span>${s.pl.name}</span></div>
+ <div class="grove"><svg class="pl r" viewBox="-130 -125 260 460" aria-hidden="true">${palm(0,0,335)}</svg><svg class="pl l" viewBox="-130 -125 260 460" aria-hidden="true">${palm(0,34,301,.9)}</svg>
+ <div class="who"><p class="k">مكتبة صدقة جارية عن</p><h1>${esc(CONFIG.name).replace(' و','<br>و')}</h1><p class="d">${esc(CONFIG.prayer)}</p></div></div>
+ <div class="ground"><div class="in"><div class="lamps" id="saqi" style="--f:${flow(s)}">${FIVE.map(k=>`<div class="${s.t[k]<=s.now?'on':k==s.next?'next':''}"><i></i>${NAMES[k]}<b>${clock(s.t[k],s.pl.tz)}</b></div>`).join('')}</div>
  <p class="count" id="count"></p></div></div></header>
  <div class="in"><div class="lead"><b>اسأل عن أي شيء تحتاجه</b><p>دعاء، آية، تفسير، ذكر، أو وقت صلاة. اكتبها وندلك عليها.</p></div><form class="seek" id="sf"><input class="find" id="all" type="search" enterkeyhint="search" autocomplete="off" placeholder="مثل: دعاء السفر" aria-label="اسأل أو ابحث في الموقع"><button class="btn">اسأل</button></form><div id="allout"></div></div>
  <div class="in home" id="rest">${fridayCard()}<a class="btn" href="#adhkar-${set.id}">${set.h}</a>
@@ -46,12 +59,12 @@ function home(){const s=state(),set=ADHKAR.find(x=>x.id==nowSet(s)),last=store.g
  <div id="give" class="rows"></div>
  <a class="row" href="#hisn"><span><b>حصن المسلم</b><span class="small">${ar(HISN.length)} بابًا لكل أحوالك</span></span>${arrow}</a>
  <a class="row" href="#tasbih"><span><b>المسبحة</b><span class="small">${store.get('total',0)?ar(store.get('total',0))+' تسبيحة إلى الآن':'عدّاد يحفظ تسبيحك'}</span></span>${arrow}</a>
- <a class="row" href="#dua"><span><b>ادعُ له ولذريته</b><span class="small">أدعية من القرآن والسنة</span></span>${arrow}</a>
+ <a class="row" href="#dua"><span><b>ادعُ لهما ولذريتهما</b><span class="small">أدعية من القرآن والسنة</span></span>${arrow}</a>
  <p class="hadith">«إِذَا مَاتَ الْإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلَّا مِنْ ثَلَاثَةٍ: إِلَّا مِنْ صَدَقَةٍ جَارِيَةٍ، أَوْ عِلْمٍ يُنْتَفَعُ بِهِ، أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ»<br><span class="small">رواه مسلم</span></p>
  <button class="btn alt" id="share">شارك الموقع</button><p class="small" id="visits" style="text-align:center;min-height:24px"></p></div>`;
  wireSearch();donate();visits();
  $('#share').onclick=()=>share(CONFIG.shareText,location.href.split('#')[0]);
- tick(()=>{const n=state();if(n.next!=s.next&&!$('#all').value)return home();$('#count').textContent=NAMES[n.next]+' '+left(n.at-n.now)})}
+ tick(()=>{const n=state();if(n.next!=s.next&&!$('#all').value)return home();$('#saqi').style.setProperty('--f',flow(n));$('#count').textContent=NAMES[n.next]+' '+left(n.at-n.now)})}
 async function share(text,url){
  if(navigator.share){try{await navigator.share(url?{text,url}:{text});return}catch(e){if(e.name=='AbortError')return}}
  try{await navigator.clipboard.writeText(url?text+'\n'+url:text);toast('تم النسخ')}catch{toast('تعذّر النسخ')}}
@@ -68,17 +81,17 @@ const ehsan=u=>{try{const x=new URL(u);return x.protocol=='https:'&&!x.username&
 const linksOf=a=>(Array.isArray(a)?a:[]).map(x=>({t:String(x?.t||'').slice(0,80)||'تبرّع عبر إحسان',u:ehsan(x?.u)})).filter(x=>x.u);
 async function donate(){const el=$('#give');try{const read=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;return r.json()};
  // النسخة الأحدث من GitHub مباشرة، وإن تعذّرت فالنسخة المنشورة مع الموقع
- const a=linksOf(await read(live()?`https://raw.githubusercontent.com/${CONFIG.repo}/main/public/links.json`:'links.json').catch(()=>read('links.json')));if(el.isConnected&&a.length)el.innerHTML=a.map(x=>`<a class="kcard give" href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b><span class="go">افتح الرابط في منصة إحسان</span></a>`).join('')}catch{}}
+ const a=linksOf(await read(live()?`https://raw.githubusercontent.com/${CONFIG.repo}/${CONFIG.branch}/public/links.json`:'links.json').catch(()=>read('links.json')));if(el.isConnected&&a.length)el.innerHTML=a.map(x=>`<a class="kcard give" href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b><span class="go">افتح الرابط في منصة إحسان</span></a>`).join('')}catch{}}
 
 /* ---------- صفحة صاحب الموقع (#admin): الحفظ يمر عبر GitHub بمفتاح محفوظ في جهازه فقط ---------- */
 const b64=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t))), unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
-async function gh(method,body){const r=await fetch(`https://api.github.com/repos/${CONFIG.repo}/contents/public/links.json`,{method,cache:'no-store',headers:{Authorization:'Bearer '+store.get('key',''),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+async function gh(method,body){const r=await fetch(`https://api.github.com/repos/${CONFIG.repo}/contents/public/links.json${method=='GET'?'?ref='+CONFIG.branch:''}`,{method,cache:'no-store',headers:{Authorization:'Bearer '+store.get('key',''),Accept:'application/vnd.github+json'},body:body&&JSON.stringify({...body,branch:CONFIG.branch})});
  if(r.status==401)throw'المفتاح غير صحيح أو انتهت مدته. احذفه وأضف مفتاح جديد.';if(r.status==403||r.status==404)throw'المفتاح ما عنده صلاحية على مستودع الموقع.';if(r.status==409)throw'تغيّر الملف قبل شوي، جرّب مرة ثانية.';if(!r.ok)throw'تعذّر الحفظ، جرّب بعد شوي.';return r.json()}
 const why=e=>typeof e=='string'?e:'تعذّر الاتصال، تأكد من الإنترنت.';
 async function admin(){const head=top('إدارة الموقع','خاصة بصاحب الموقع');
  if(!store.get('key','')){view.innerHTML=head+`<div class="in"><h2>فعّلها على جوالك مرة وحدة</h2><ol class="how"><li><b>افتح صفحة المفاتيح في GitHub</b><a style="color:var(--palm);text-decoration:underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">إنشاء مفتاح جديد</a></li><li><b>اختر مستودع الموقع فقط</b>من Repository access اختر Only select repositories ثم ${esc(CONFIG.repo.split('/')[1])}</li><li><b>أعطه صلاحية التعديل</b>من Permissions أضف Contents وخلها Read and write</li><li><b>انسخ المفتاح والصقه هنا</b>ينحفظ في هذا الجوال فقط. لا ترسله لأحد.</li></ol><form id="kf" class="home"><input class="find" id="key" type="password" autocomplete="off" placeholder="المفتاح" aria-label="المفتاح"><button class="btn">احفظ المفتاح</button></form></div>`;
   $('#kf').onsubmit=async e=>{e.preventDefault();const k=$('#key').value.trim();if(!k)return;store.set('key',k);try{await gh('GET');toast('تم التفعيل')}catch(x){store.set('key','');return toast(why(x))}admin()};return}
- view.innerHTML=head+`<div class="in"><h2>أضف رابط من إحسان</h2><form id="lf" class="home" style="padding-top:0"><input class="find" id="lt" maxlength="80" placeholder="العنوان، مثل: سقيا ماء عن الوالد" aria-label="العنوان"><input class="find" id="lu" type="url" inputmode="url" dir="ltr" placeholder="https://ehsan.sa/..." aria-label="الرابط"><button class="btn">أضف الرابط</button></form><h2>الروابط الحالية</h2><div id="ll"><p class="small">جارٍ التحميل</p></div><p class="small" style="padding-block:16px">يظهر التغيير للزوار خلال دقائق.</p><button class="btn alt" id="out" style="margin-bottom:20px">احذف المفتاح من هذا الجوال</button></div>`;
+ view.innerHTML=head+`<div class="in"><h2>أضف رابط من إحسان</h2><form id="lf" class="home" style="padding-top:0"><input class="find" id="lt" maxlength="80" placeholder="العنوان، مثل: سقيا ماء عن الوالدين" aria-label="العنوان"><input class="find" id="lu" type="url" inputmode="url" dir="ltr" placeholder="https://ehsan.sa/..." aria-label="الرابط"><button class="btn">أضف الرابط</button></form><h2>الروابط الحالية</h2><div id="ll"><p class="small">جارٍ التحميل</p></div><p class="small" style="padding-block:16px">يظهر التغيير للزوار خلال دقائق.</p><button class="btn alt" id="out" style="margin-bottom:20px">احذف المفتاح من هذا الجوال</button></div>`;
  $('#out').onclick=()=>{store.set('key','');admin()};let busy=0;
  const draw=a=>{const l=$('#ll');if(!l)return;l.innerHTML=a.length?a.map((x,i)=>`<div class="row" style="margin-bottom:10px"><span><b>${esc(x.t)}</b><span class="small" dir="ltr" style="overflow-wrap:anywhere">${esc(x.u)}</span></span><span class="acts"><button data-del="${i}">احذف</button></span></div>`).join(''):'<p class="small">ما فيه روابط.</p>';
   l.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='تأكيد';return}const u=a[b.dataset.del].u;edit(c=>c.filter(x=>x.u!=u),'حذف رابط','انحذف الرابط')})};
@@ -229,7 +242,7 @@ async function answer(raw){const q=plain(raw),num=+(q.match(/\d+/)||[])[0],links
  if(/بعد الصلاه/.test(q))return['تفضل:',row('#adhkar-after-prayer','أذكار بعد الصلاة')];
  if(/مسبحه|اسبح|تسبيح/.test(q))return['تفضل:',row('#tasbih','المسبحة')];
  for(const[re,msg,h,ay]of TOPICS)if(re.test(q)){const b=bab(...h);let v='';if(ay)try{await load();v=ay.map(([a,n])=>ayaRow(Q.find(x=>x.s==a&&x.a==n))).join('')}catch{}return[msg,hCard(HISN[b[0]].items[0])+b.map(hRow).join('')+v,'topic']}
- if(/من هو|مين|صاحب الموقع|لمين الموقع|محمد سليمان/.test(q)&&/محمد|الموقع|المكتبه|صاحب/.test(q))return[`هذي مكتبة صدقة جارية عن ${CONFIG.name}، ${CONFIG.prayer}.`,row('#dua','ادعُ له ولذريته')];
+ if(/من هو|من هي|من هم|مين|صاحب الموقع|لمين الموقع|شايع وحصه|شايع و حصه/.test(q)&&/شايع|حصه|الموقع|المكتبه|صاحب/.test(q))return[`هذي مكتبة صدقة جارية عن ${CONFIG.name}، ${CONFIG.prayer}.`,row('#dua','ادعُ لهما ولذريتهما')];
  if(/والد|ابوي|ابي يرحم|امي|عيالي|اولاد|ذريه/.test(q))return['تفضل:',row('#dua','أدعية للوالدين والذرية')];
  const words=q.replace(/(^| )(ابي|ابغي|ابغا|ودي|عطني|اعطني|وش|ايش|ما هو|هل|في|عن|من|اللي|دعاء|ادعيه|ذكر|اذكار|لو|اذا|عند|يا|لي|انا|اقول|يقال|كيف)(?= |$)/g,' ').replace(/(^| )(ابي|وش|دعاء|عن|من|اقول|اذا)(?= |$)/g,' ').trim();
  const su=words?SURAS.map((_,i)=>i).filter(i=>norm(SURAS[i][0])==norm(words)||norm(SURAS[i][0])=='ل'+norm(words)):[];
@@ -278,11 +291,11 @@ function quran(){let tab='s';
  draw()}
 async function page(h){let[,p,ms,ma]=h.split('-').map(Number);p=Math.min(604,Math.max(1,p||1));
  const size=store.get('qs',27),K=plan(),reach=K&&K.wait<=0&&K.k.done<K.total?'<button class="btn alt" id="reach" style="margin-bottom:18px">وصلت هنا في الختمة</button>':'';
- view.innerHTML=`<div class="pgbar"><div class="in"><a href="#quran">الفهرس</a><span>${suraAt(p)}، الجزء ${ar(juzAt(p))}</span><span><button id="lis" aria-label="استمع للصفحة">${IC.play}</button><button id="sm" aria-label="تصغير الخط">أ−</button><button id="bg" aria-label="تكبير الخط">أ+</button></span></div></div><div class="in"><article class="page" style="--qs:${size}px"><p class="small" style="font-family:Readex;text-align:center">جارٍ تحميل المصحف</p></article><div class="turn"><a class="btn alt" ${p>1?`href="#p-${p-1}"`:'style="visibility:hidden"'}>السابقة</a><input id="go" inputmode="numeric" value="${ar(p)}" aria-label="رقم الصفحة"><a class="btn" ${p<604?`href="#p-${p+1}"`:'style="visibility:hidden"'}>التالية</a></div>${reach}</div>`;
+ view.innerHTML=`<div class="pgbar"><div class="in"><a href="#quran">الفهرس</a><span>${suraAt(p)}، الجزء ${ar(juzAt(p))}</span><span><button id="lis" aria-label="استمع للصفحة">${IC.play}</button><button id="sm" aria-label="تصغير الخط">أ−</button><button id="bg" aria-label="تكبير الخط">أ+</button></span></div></div><div class="in"><article class="page" style="--qs:${size}px"><p class="small" style="font-family:Alexandria;text-align:center">جارٍ تحميل المصحف</p></article><div class="turn"><a class="btn alt" ${p>1?`href="#p-${p-1}"`:'style="visibility:hidden"'}>السابقة</a><input id="go" inputmode="numeric" value="${ar(p)}" aria-label="رقم الصفحة"><a class="btn" ${p<604?`href="#p-${p+1}"`:'style="visibility:hidden"'}>التالية</a></div>${reach}</div>`;
  const P=$('.page'),z=d=>()=>{const n=Math.min(44,Math.max(20,store.get('qs',27)+d));store.set('qs',n);P.style.setProperty('--qs',n+'px')};$('#sm').onclick=z(-2);$('#bg').onclick=z(2);
  if(reach)$('#reach').onclick=()=>{const k=store.get('khatma'),n=Math.floor(k.done/604)*604+p;k.prev=k.done;store.set('khatma',k);setDone(n);const y=plan();toast(y.k.done>=y.total?'اكتملت ختمتك، تقبّل الله':y.todo?'باقي من ورد اليوم '+pagesW(y.todo):'أتممت ورد اليوم، تقبّل الله');if(n%604==0)$('#reach').remove()};
  $('#go').onfocus=e=>e.target.select();$('#go').onchange=e=>{const n=+e.target.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));if(n>=1&&n<=604)location.hash='p-'+n;else{e.target.value=ar(p);toast('الصفحات من ١ إلى ٦٠٤')}};
- try{await load()}catch{if(P.isConnected)P.innerHTML='<p style="font-family:Readex;font-size:16px;text-align:center">تعذّر تحميل المصحف. تأكد من الاتصال وأعد فتح الصفحة.</p>';return}
+ try{await load()}catch{if(P.isConnected)P.innerHTML='<p style="font-family:Alexandria;font-size:16px;text-align:center">تعذّر تحميل المصحف. تأكد من الاتصال وأعد فتح الصفحة.</p>';return}
  if(!P.isConnected)return;store.set('page',p);
  let o='',open=0;for(const v of Q.filter(v=>v.p==p)){
   if(v.a==1){if(open)o+='</p>';o+=`<div class="ban">سورة ${SURAS[v.s-1][0]}</div>`+(v.s!=1&&v.s!=9?`<p class="bsm">${BSM}</p>`:'')+'<p>';open=1}else if(!open){o+='<p>';open=1}
@@ -368,19 +381,20 @@ async function marksPage(){view.innerHTML=top('علاماتي','الآيات ا�
  view.querySelectorAll('[data-um]').forEach(b=>b.onclick=()=>{setMark(...b.dataset.um.split(':').map(Number));marksPage()})}
 
 /* ---------- صورة للمشاركة ---------- */
-const SKINS=[['#6e4528','#ffffff','#ffd479'],['#14213f','#ffffff','#ffd479'],['#1f5f3c','#ffffff','#ffe3a1'],['#ffffff','#2a1a10','#6e4528']];
+const SKINS=[['#12444a','#ffffff','#f2bd4b'],['#7d2833','#ffffff','#f6cf7a'],['#0c2030','#ffffff','#8fd0c8'],['#ffffff','#10282a','#12444a']];
 async function draw(text,ref,quran,skin,story,by){const[bg,ink,acc]=SKINS[skin],W=1080,c=document.createElement('canvas'),x=c.getContext('2d'),F=quran?'Q':'Amiri';
- await Promise.all([document.fonts.load('60px '+F,text),document.fonts.load('700 50px Amiri','م'),document.fonts.load('600 32px Readex','م')]);
+ await Promise.all([document.fonts.load('60px '+F,text),document.fonts.load('700 50px Ruqaa','م'),document.fonts.load('600 32px Alexandria','م')]);
  const wrap=(t,w)=>t.split('\n').flatMap(p=>{const o=[];let l='';for(const k of p.split(' ').filter(Boolean)){const n=l?l+' '+k:k;if(l&&x.measureText(n).width>w){o.push(l);l=k}else l=n}if(l)o.push(l);return o});
  const lh=quran?2.15:1.9;let size=84,lines;do{size-=4;x.font=`${size}px ${F}`;lines=wrap(text,W-150)}while(size>40&&lines.length*size*lh>(story?900:760));
  const th=lines.length*size*lh,pad=story?170:0,H=Math.max(story?1920:1350,Math.ceil(th+590+2*pad));c.width=W;c.height=H;
  x.fillStyle=bg;x.fillRect(0,0,W,H);x.direction='rtl';x.textAlign='center';x.textBaseline='middle';
- // شرفات نجدية أعلى الصورة وأسفلها
- const cren=(y,f)=>{x.fillStyle=acc;for(let i=0;i<W;i+=120)for(const[a,w,h]of[[20,80,14],[34,52,28],[48,24,42]])x.fillRect(i+a,f?y-h:y,w,h);x.globalAlpha=1};cren(0,0);cren(H,1);
- x.strokeStyle=acc;x.lineWidth=5;x.lineJoin='round';for(let i=-1;i<2;i++){const cx=W/2+i*84,y=118+pad;x.beginPath();x.moveTo(cx,y);x.lineTo(cx+30,y+54);x.lineTo(cx-30,y+54);x.closePath();x.stroke();if(!i){x.fillStyle=acc;x.fill()}}
+ // نخلتان على جانبي الاسم
+ const tree=(cx,h,k)=>{x.save();x.translate(cx,H-h);x.scale(k,k);x.fillStyle=x.strokeStyle=acc;x.lineCap='round';x.globalAlpha=.9;x.fill(new Path2D(PALM.trunk(h/k)));x.lineWidth=2.1;x.stroke(new Path2D(PALM.frond));x.lineWidth=2.6;x.stroke(new Path2D(PALM.spine));x.restore()};
+ tree(W-118,290+pad*.9,1.22);tree(118,262+pad*.9,1.1);
+ x.fillStyle=acc;for(let i=-1;i<2;i++){x.beginPath();x.ellipse(W/2+i*46,140+pad,i?11:14,i?17:23,0,0,7);x.fill()}
  x.fillStyle=ink;x.font=`${size}px ${F}`;const y0=230+pad+(H-590-2*pad-th)/2;lines.forEach((l,i)=>x.fillText(l,W/2,y0+(i+.5)*size*lh));
- x.fillStyle=acc;x.font='600 34px Readex';x.fillText(ref.length>60?ref.slice(0,58)+'…':ref,W/2,y0+th+36);
- const B=H-pad;x.fillRect(W/2-60,B-232,120,3);x.fillStyle=ink;x.font='28px Readex';x.fillText('صدقة جارية عن',W/2,B-194);x.font='700 50px Amiri';x.fillText(CONFIG.name,W/2,B-142,W-120);x.globalAlpha=.9;if(by){x.font='500 31px Readex';x.fillText(by,W/2,B-80,W-160)}else{x.font='26px Readex';x.direction='ltr';x.fillText(CONFIG.site,W/2,B-86)}
+ x.fillStyle=acc;x.font='600 34px Alexandria';x.fillText(ref.length>60?ref.slice(0,58)+'…':ref,W/2,y0+th+36);
+ const B=H-pad;x.fillRect(W/2-60,B-232,120,3);x.fillStyle=ink;x.font='28px Alexandria';x.fillText('صدقة جارية عن',W/2,B-194);x.font='700 54px Ruqaa';x.fillText(CONFIG.name,W/2,B-138,W-470);x.globalAlpha=.9;if(by){x.font='500 31px Alexandria';x.fillText(by,W/2,B-72,W-480)}else{x.font='26px Alexandria';x.direction='ltr';x.fillText(CONFIG.site,W/2,B-86)}
  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/png'))}
 function picture(text,ref,quran){let skin=store.get('skin',0),story=store.get('story',1),by=String(store.get('by','')).slice(0,40),file=null,url,seq=0;if(!SKINS[skin])skin=0;
  sheet.innerHTML=`<div class="sh pic"><header><b>شارك كصورة</b><button id="shx" aria-label="إغلاق">${IC.close}</button></header><img id="pv" alt="معاينة الصورة"><div class="sw">${SKINS.map((k,i)=>`<button data-k="${i}" style="background:${k[0]}" aria-label="لون ${ar(i+1)}"></button>`).join('')}</div><div class="tabs"><button data-z="1">ستوري وسناب</button><button data-z="0">واتساب ومنشور</button></div><input class="find" id="by" maxlength="40" autocomplete="name" placeholder="اسمك، ويطلع أسفل الصورة (اختياري)" aria-label="اسم الناشر"><div class="stick"><button class="btn" id="go1">شارك أو احفظ</button><a class="btn" id="dl" download="sadaqa.png" hidden>احفظ الصورة</a></div><p class="small" id="how1" style="padding-top:10px;text-align:center">من القائمة اختر سناب شات أو واتساب، أو «حفظ الصورة» وتلقاها في ألبومك.</p></div>`;
@@ -422,7 +436,7 @@ function khatma(){const x=plan(),r=ramadan();let goal=1;
  const big=fin?'<b>اكتملت الختمة</b>تقبّل الله منك، ولا تنسَ الوالد وذريته من دعائك':x.wait>0?`<b>${daysW(x.wait)}</b>وتبدأ ختمتك، ووردك ${pagesW(x.share)} كل يوم`:x.todo?`<b>${pagesW(x.todo)}</b>من صفحة ${ar(x.from)} (${suraAt(x.from)}) إلى صفحة ${ar(x.to)} (${suraAt(x.to)})`:'<b>أتممت ورد اليوم</b>موعدك بكرة إن شاء الله';
  view.innerHTML=top('ختمتك',x.wait>0||fin?'':x.over?'انتهت أيام الخطة، وباقي لك تكمل':`اليوم ${ar(x.d)} من ${ar(k.days)}`)+`<div class="in"><p class="wird">${big}</p><div class="home">
  ${fin?'<a class="btn" href="#dua">ادعُ لهم</a>':x.wait>0?'<button class="btn alt" id="early">ابدأ من اليوم</button>':`<a class="btn" href="#p-${x.from}">اقرأ من صفحة ${ar(x.from)}</a>${x.todo?'<button class="btn alt" id="did">قرأت ورد اليوم</button>':''}`}</div>
- <h2>${k.goal>1?`الختمة ${ar(round)} من ${ar(k.goal)}`:'الأجزاء'}</h2><div class="juz">${JUZ.map((p,i)=>{const end=(JUZ[i+1]||605)-1;return`<a href="#p-${p}" class="${pos>=end?'on':pos>=p?'next':''}" aria-label="الجزء ${ar(i+1)}${pos>=end?'، مقروء':''}"><svg viewBox="0 0 100 88" aria-hidden="true"><path class="hole" d="M50 6L94 82H6z"/></svg>${ar(i+1)}</a>`}).join('')}</div>
+ <h2>${k.goal>1?`الختمة ${ar(round)} من ${ar(k.goal)}`:'الأجزاء'}</h2><div class="juz">${JUZ.map((p,i)=>{const end=(JUZ[i+1]||605)-1;return`<a href="#p-${p}" class="${pos>=end?'on':pos>=p?'next':''}" aria-label="الجزء ${ar(i+1)}${pos>=end?'، مقروء':''}"><svg viewBox="0 0 60 88" aria-hidden="true"><path d="M30 20V4M18 6q12 10 24 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path class="hole" d="M30 18c16 0 22 14 22 32S44 84 30 84 8 68 8 50s6-32 22-32z"/></svg>${ar(i+1)}</a>`}).join('')}</div>
  <p class="small" style="text-align:center;padding:14px 0">قرأت ${ar(k.done)} من ${ar(x.total)} صفحة</p>
  <div class="pick"><button class="btn alt" id="undo" ${k.prev==null?'disabled style="opacity:.4"':''}>تراجع</button><button class="btn alt" id="del">خطة جديدة</button></div>${HOW}</div>`;
  const save=n=>{const c=store.get('khatma');c.prev=c.done;store.set('khatma',c);setDone(n);khatma()};
@@ -450,7 +464,7 @@ let onTurn;function prayer(){const s=state(),q=adhan.Qibla(new adhan.Coordinates
 const stop=()=>{if(onTurn){removeEventListener('deviceorientationabsolute',onTurn);removeEventListener('deviceorientation',onTurn);onTurn=null}};
 
 /* ---------- الأدعية ---------- */
-function dua(){view.innerHTML=top('الأدعية',`لـ${esc(CONFIG.name)} وذريته`)+`<div class="in">${DUAS.map((g,i)=>`<h2>${g.h}</h2>`+g.items.map((z,j)=>`<div class="zikr">${body(z)}<div class="foot"><span class="small">${z.s}</span><span class="acts"><button data-img>صورة</button><button data-c="${i}.${j}">شارك</button></span></div></div>`).join('')).join('')}</div>`;
+function dua(){view.innerHTML=top('الأدعية',`لـ${esc(CONFIG.names)} وذريتهما`)+`<div class="in">${DUAS.map((g,i)=>`<h2>${g.h}</h2>`+g.items.map((z,j)=>`<div class="zikr">${body(z)}<div class="foot"><span class="small">${z.s}</span><span class="acts"><button data-img>صورة</button><button data-c="${i}.${j}">شارك</button></span></div></div>`).join('')).join('')}</div>`;
  view.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const[i,j]=b.dataset.c.split('.'),z=DUAS[i].items[j];share((z.v?VERSES[z.v]:z.t)+'\n('+z.s+')')})}
 
 /* ---------- التنقل ---------- */
